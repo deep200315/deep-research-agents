@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+import pydantic_ai
+
 from app.config import Settings
 from app.core.ask_service import AskService
 from app.core.corpus.store import CorpusStore
@@ -42,6 +44,9 @@ class Services:
 
 
 def build_services(settings: Settings) -> Services:
+    # Our agents are already instrumented (core/tracing.py); keep the library's first-run banner
+    # out of the CLI's output.
+    pydantic_ai.BANNER_ENABLED = False
     runs = RunStore(Database(settings.database_url))
     corpus = CorpusStore(settings.corpus_dir)
     budget = CallBudget(settings.hard_limit, settings.ledger_path)
