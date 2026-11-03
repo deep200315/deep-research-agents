@@ -4,19 +4,20 @@ from pathlib import Path
 
 import httpx2
 import pytest
+from runlog.core.validate import validate_run
 
 from app.config import Settings
 from app.core.llm.azure import AzureConfigError, AzureEndpoints
 from app.core.llm.budget import BudgetExceededError, CallBudget
 from app.core.llm.models import ModelFactory, Role
-from app.core.llm.smoke import smoke
+from app.core.llm.smoke import logged_smoke, smoke
 
 pytestmark = pytest.mark.unit
 
 # Made-up values in a temp file: tests never read the owner's real endpoints file.
 ENV = """\
 AZURE_DEEPSEEK_BASE_URL=https://deepseek.test/openai/v1
-AZURE_DEEPSEEK_API_KEY=test-key-deepseek
+AZURE_DEEPSEEK_API_KEY=test-key-ds
 AZURE_DEEPSEEK_DEPLOYMENT=deepseek-dep
 AZURE_GPT4O_BASE_URL=https://gpt4o.test/openai/v1
 AZURE_GPT4O_API_KEY=test-key-gpt4o
@@ -30,6 +31,7 @@ UNRELATED_PROJECT_VAR=ignored
 
 
 def _settings(tmp_path: Path, hard_limit: int, env: str = ENV) -> Settings:
+    tmp_path.mkdir(parents=True, exist_ok=True)
     path = tmp_path / ".env.azure"
     path.write_text(env)
     return Settings(
@@ -47,7 +49,7 @@ def test_endpoints_map_models_to_variables(tmp_path: Path) -> None:
     sol = endpoints.endpoint("gpt-6.1-sol")
     assert (sol.base_url, sol.deployment) == ("https://gpt6.test/openai/v1", "sol-dep")
     assert endpoints.endpoint("gpt-6-luna").deployment == "luna-dep"
-    assert endpoints.endpoint("deepseek-v4-pro").api_key.get_secret_value() == "test-key-deepseek"
+    assert endpoints.endpoint("deepseek-v4-pro").api_key.get_secret_value() == "test-key-ds"
     assert "test-key" not in repr(endpoints)
 
 
@@ -126,3 +128,21 @@ def test_zero_limit_sends_nothing(tmp_path: Path) -> None:
     with pytest.raises(BudgetExceededError):
         asyncio.run(smoke(models, Role.LEAD))
     assert sent == []
+
+
+def test_logged_smoke_writes_a_valid_run(tmp_path: Path) -> None:
+    settings = _settings(tmp_path / "data", 1)
+    models = ModelFactory(
+        settings,
+        CallBudget(settings.hard_limit, settings.ledger_path),
+        transport=httpx2.MockTransport(_chat_reply),
+    )
+    result = asyncio.run(logged_smoke(models, Role.LEAD))
+    assert result.run_dir is not None
+    run_dir = Path(result.run_dir)
+    assert validate_run(run_dir, secrets=["test-key-gpt4o"]).errors == []
+    manifest = json.loads((run_dir / "manifest.json").read_text())
+    assert (manifest["budget"]["ledger_before"], manifest["budget"]["ledger_after"]) == (0, 1)
+    [call] = [json.loads(line) for line in (run_dir / "calls.jsonl").read_text().splitlines()]
+    assert (call["real"], call["ledger_seq"], call["http_status"]) == (True, 1, 200)
+    assert call["tokens"]["input"] == 12

@@ -177,9 +177,10 @@ class ModelFactory:
     def client(self, role: Role) -> AsyncOpenAI:
         """A budgeted OpenAI-compatible client for this role's endpoint."""
         endpoint = self.endpoint(role)
+        secret = endpoint.api_key.get_secret_value()
         return AsyncOpenAI(
             base_url=endpoint.base_url,
-            api_key=endpoint.api_key.get_secret_value(),
+            api_key=secret,
             max_retries=0,  # a retry would be another paid call; the budget decides, not the SDK
             timeout=self.settings.llm_timeout_s,
             http_client=httpx2.AsyncClient(

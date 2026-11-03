@@ -1,0 +1,120 @@
+{
+  "schema_version": "1.0",
+  "run_id": "32b92349-875b-429d-9421-a5113ece02f9",
+  "project": "06-deep-research-agents",
+  "experiment": "single-vs-multi",
+  "command": [
+    "dra",
+    "study",
+    "run",
+    "--name",
+    "fake-rbi-part1"
+  ],
+  "started_at": "2026-11-03T11:23:26.082627Z",
+  "ended_at": "2026-11-03T11:23:39.297001Z",
+  "status": "succeeded",
+  "git": {
+    "commit": "a16c569298298bedcecf1f06fdcc12d7a782f8a8",
+    "dirty": false
+  },
+  "config": {
+    "backfill": true,
+    "source": "results/study/[redacted] and data/traces/spans.jsonl",
+    "study": {
+      "run_id": "[redacted]",
+      "created_at": "2026-11-03T11:23:26.082627Z",
+      "fake": true,
+      "model": "fake-lead",
+      "judge_model": "fake-judge",
+      "config": {
+        "name": "fake-rbi-part1",
+        "modes": [
+          "single",
+          "multi"
+        ],
+        "question_ids": null,
+        "limit": null,
+        "concurrency": 4,
+        "budget": {
+          "max_requests": 40,
+          "max_tool_calls": 24,
+          "max_tokens": 150000
+        }
+      }
+    }
+  },
+  "config_sha256": "099cd94de69762841a3cb4c5521bf87b40dbb9c4e70ad186c5212acd4cb4398b",
+  "seed": 0,
+  "dataset": {
+    "name": "dra-questions",
+    "version": "part1",
+    "sha256": "c0aa38965a267bbc2f4530e30091bfff87fa67e16ead191007f82f1f56b7781d",
+    "item_count": 50
+  },
+  "models": {
+    "lead": {
+      "provider": "fake",
+      "deployment": "fake-lead",
+      "model": null
+    },
+    "subagent": {
+      "provider": "fake",
+      "deployment": "fake-subagent",
+      "model": null
+    },
+    "citation": {
+      "provider": "fake",
+      "deployment": "fake-citation",
+      "model": null
+    },
+    "single": {
+      "provider": "fake",
+      "deployment": "fake-single",
+      "model": null
+    },
+    "judge": {
+      "provider": "fake",
+      "deployment": "fake-judge",
+      "model": null
+    }
+  },
+  "prices": null,
+  "budget": {
+    "hard_limit": 0,
+    "ledger_path": "data/llm_ledger.json",
+    "ledger_before": 2,
+    "ledger_after": 2,
+    "note": "fake LLM: no paid calls"
+  },
+  "environment": {
+    "os": "macOS-27.0-arm64-arm-64bit",
+    "python": "3.12.16",
+    "cpu": "Apple M6",
+    "gpus": [],
+    "image": null,
+    "image_digest": null,
+    "dph": null,
+    "instance_id": null
+  },
+  "log_payloads": false,
+  "error": null,
+  "backfilled": false,
+  "nulls": [
+    {
+      "field": "calls (judge)",
+      "reason": "the fake judge was not traced before runlog: its calls (one per non-empty answer) are not in calls.jsonl, and items' n_calls and tokens count research calls only"
+    },
+    {
+      "field": "items[*].input",
+      "reason": "dropped on export: licence-restricted text stays in the local run"
+    },
+    {
+      "field": "items[*].reference",
+      "reason": "dropped on export: licence-restricted text stays in the local run"
+    },
+    {
+      "field": "items[*].output",
+      "reason": "dropped on export: licence-restricted text stays in the local run"
+    }
+  ]
+}

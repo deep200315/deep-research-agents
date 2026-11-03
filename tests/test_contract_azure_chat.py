@@ -32,7 +32,7 @@ AZURE_GPT4O_BASE_URL=https://gpt4o.test/openai/v1
 AZURE_GPT4O_API_KEY=test-key-gpt4o
 AZURE_GPT4O_DEPLOYMENT=gpt4o-dep
 AZURE_DEEPSEEK_BASE_URL=https://deepseek.test/openai/v1
-AZURE_DEEPSEEK_API_KEY=test-key-deepseek
+AZURE_DEEPSEEK_API_KEY=test-key-ds
 AZURE_DEEPSEEK_DEPLOYMENT=deepseek-dep
 """
 QUESTION = StudyQuestion(

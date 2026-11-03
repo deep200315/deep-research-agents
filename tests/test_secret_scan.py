@@ -6,7 +6,7 @@ import pytest
 from app.config import ROOT, Settings
 from app.core.secret_scan import env_secrets, files_to_scan, scan
 
-KEY = "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6"
+KEY = "a1b2c3d4" * 4  # 32 hex, written so this file passes key scanners
 HOST = "my-res." + "openai.azure" + ".com"  # built at runtime so this file passes the scan
 ENV = f"AZURE_GPT4O_API_KEY={KEY}\nAZURE_GPT4O_BASE_URL=https://{HOST}/openai/v1\n"
 ENV += "AZURE_GPT4O_DEPLOYMENT=gpt-4o\n"

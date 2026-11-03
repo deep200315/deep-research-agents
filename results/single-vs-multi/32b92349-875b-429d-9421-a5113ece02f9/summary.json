@@ -1,0 +1,236 @@
+{
+  "schema_version": "1.0",
+  "run_id": "32b92349-875b-429d-9421-a5113ece02f9",
+  "experiment": "single-vs-multi",
+  "bootstrap": {
+    "resamples": 2000,
+    "seed": 0,
+    "confidence": 0.95
+  },
+  "arms": [
+    {
+      "arm": "multi",
+      "n_items": 50,
+      "metrics": {
+        "correct": {
+          "mean": 0.14,
+          "ci_low": 0.06,
+          "ci_high": 0.24,
+          "n": 50
+        },
+        "judge_score": {
+          "mean": 0.31,
+          "ci_low": 0.21,
+          "ci_high": 0.41,
+          "n": 50
+        },
+        "fact_recall": {
+          "mean": 0.461,
+          "ci_low": 0.38497500000000007,
+          "ci_high": 0.54,
+          "n": 50
+        },
+        "citation_precision": {
+          "mean": 0.48964285714285716,
+          "ci_low": 0.41454166666666664,
+          "ci_high": 0.5652869047619047,
+          "n": 50
+        },
+        "citation_recall": {
+          "mean": 0.5916666666666667,
+          "ci_low": 0.5,
+          "ci_high": 0.6796749999999999,
+          "n": 50
+        },
+        "supported_rate": {
+          "mean": 1.0,
+          "ci_low": 1.0,
+          "ci_high": 1.0,
+          "n": 50
+        },
+        "claims": {
+          "mean": 4.5,
+          "ci_low": 3.98,
+          "ci_high": 5.02,
+          "n": 50
+        },
+        "budget_exhausted": {
+          "mean": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "n": 50
+        }
+      },
+      "n_calls": 659,
+      "n_real_calls": 0,
+      "tokens": {
+        "input": 749152,
+        "cached_input": 0,
+        "output": 80123,
+        "reasoning": 0
+      },
+      "latency_ms": {
+        "p50": 6.585,
+        "p95": 23.716900000000003,
+        "p99": 37.359159999999996
+      },
+      "cost_usd": 0.0,
+      "cost_per_item_usd": 0.0,
+      "n_unpriced_calls": 659,
+      "n_errors": 0
+    },
+    {
+      "arm": "single",
+      "n_items": 50,
+      "metrics": {
+        "correct": {
+          "mean": 0.16,
+          "ci_low": 0.06,
+          "ci_high": 0.26,
+          "n": 50
+        },
+        "judge_score": {
+          "mean": 0.32,
+          "ci_low": 0.22,
+          "ci_high": 0.43,
+          "n": 50
+        },
+        "fact_recall": {
+          "mean": 0.46399999999999997,
+          "ci_low": 0.387975,
+          "ci_high": 0.5430249999999999,
+          "n": 50
+        },
+        "citation_precision": {
+          "mean": 0.4848095238095238,
+          "ci_low": 0.4051119047619048,
+          "ci_high": 0.5652488095238094,
+          "n": 50
+        },
+        "citation_recall": {
+          "mean": 0.5733333333333334,
+          "ci_low": 0.47965,
+          "ci_high": 0.664,
+          "n": 50
+        },
+        "supported_rate": {
+          "mean": 1.0,
+          "ci_low": 1.0,
+          "ci_high": 1.0,
+          "n": 50
+        },
+        "claims": {
+          "mean": 4.18,
+          "ci_low": 3.7,
+          "ci_high": 4.66,
+          "n": 50
+        },
+        "budget_exhausted": {
+          "mean": 0.0,
+          "ci_low": 0.0,
+          "ci_high": 0.0,
+          "n": 50
+        }
+      },
+      "n_calls": 484,
+      "n_real_calls": 0,
+      "tokens": {
+        "input": 1069575,
+        "cached_input": 0,
+        "output": 99856,
+        "reasoning": 0
+      },
+      "latency_ms": {
+        "p50": 11.175,
+        "p95": 43.77364999999999,
+        "p99": 84.50048000000007
+      },
+      "cost_usd": 0.0,
+      "cost_per_item_usd": 0.0,
+      "n_unpriced_calls": 484,
+      "n_errors": 0
+    }
+  ],
+  "deltas": [
+    {
+      "metric": "correct",
+      "arm": "multi",
+      "baseline": "single",
+      "delta": -0.02,
+      "ci_low": -0.06,
+      "ci_high": 0.0,
+      "paired": true,
+      "n": 50
+    },
+    {
+      "metric": "judge_score",
+      "arm": "multi",
+      "baseline": "single",
+      "delta": -0.01,
+      "ci_low": -0.04,
+      "ci_high": 0.02,
+      "paired": true,
+      "n": 50
+    },
+    {
+      "metric": "fact_recall",
+      "arm": "multi",
+      "baseline": "single",
+      "delta": -0.002999999999999999,
+      "ci_low": -0.025,
+      "ci_high": 0.022000000000000002,
+      "paired": true,
+      "n": 50
+    },
+    {
+      "metric": "citation_precision",
+      "arm": "multi",
+      "baseline": "single",
+      "delta": 0.004833333333333335,
+      "ci_low": -0.01850357142857142,
+      "ci_high": 0.02630952380952381,
+      "paired": true,
+      "n": 50
+    },
+    {
+      "metric": "citation_recall",
+      "arm": "multi",
+      "baseline": "single",
+      "delta": 0.018333333333333333,
+      "ci_low": -0.005,
+      "ci_high": 0.04333333333333334,
+      "paired": true,
+      "n": 50
+    },
+    {
+      "metric": "supported_rate",
+      "arm": "multi",
+      "baseline": "single",
+      "delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "paired": true,
+      "n": 50
+    },
+    {
+      "metric": "claims",
+      "arm": "multi",
+      "baseline": "single",
+      "delta": 0.32,
+      "ci_low": 0.14,
+      "ci_high": 0.52,
+      "paired": true,
+      "n": 50
+    },
+    {
+      "metric": "budget_exhausted",
+      "arm": "multi",
+      "baseline": "single",
+      "delta": 0.0,
+      "ci_low": 0.0,
+      "ci_high": 0.0,
+      "paired": true,
+      "n": 50
+    }
+  ]
+}

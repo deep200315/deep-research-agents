@@ -1,0 +1,70 @@
+{
+  "schema_version": "1.0",
+  "run_id": "20261103T111401Z-smoke-backfill",
+  "project": "06-deep-research-agents",
+  "experiment": "smoke",
+  "command": [
+    "dra",
+    "smoke",
+    "--role",
+    "<role>"
+  ],
+  "started_at": "2026-11-03T11:14:01.963375Z",
+  "ended_at": "2026-11-03T11:14:17.333830Z",
+  "status": "succeeded",
+  "git": {
+    "commit": "a16c569298298bedcecf1f06fdcc12d7a782f8a8",
+    "dirty": false
+  },
+  "config": {
+    "backfill": true,
+    "source": "data/llm_ledger.json, plus tokens and replies as printed by `dra smoke`",
+    "prompt": "Reply with the single word: ready"
+  },
+  "config_sha256": "8b50536cd2f4e45c18df94fd9d0b7f73bb766db02a6751415ce2331522f69019",
+  "seed": null,
+  "dataset": null,
+  "models": {
+    "lead": {
+      "provider": "azure",
+      "deployment": "gpt-4o",
+      "model": "gpt-4o"
+    },
+    "judge": {
+      "provider": "azure",
+      "deployment": "DeepSeek-V4-Pro",
+      "model": "deepseek-v4-pro"
+    }
+  },
+  "prices": null,
+  "budget": {
+    "hard_limit": 2,
+    "ledger_path": "data/llm_ledger.json",
+    "ledger_before": 0,
+    "ledger_after": 2,
+    "note": "one-call smoke tests run before runlog existed"
+  },
+  "environment": {
+    "os": "macOS-27.0-arm64-arm-64bit",
+    "python": "3.12.16",
+    "cpu": "Apple M6",
+    "gpus": [],
+    "image": null,
+    "image_digest": null,
+    "dph": null,
+    "instance_id": null
+  },
+  "log_payloads": false,
+  "error": null,
+  "backfilled": false,
+  "nulls": [
+    {
+      "field": "calls.latency_ms",
+      "reason": "not recorded before runlog existed"
+    },
+    {
+      "field": "calls.request_id",
+      "reason": "not recorded before runlog existed"
+    }
+  ]
+}

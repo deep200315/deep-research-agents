@@ -65,7 +65,7 @@ export const multiResult: ResearchResult = {
   mode: "multi",
   model: "fake-llm",
   fake: true,
-  trace_id: "0af7651916cd43dd8448eb211c80319c",
+  trace_id: "trace-0af76519",
   plans: [],
   reports: [],
   draft_claims: [claimA, claimB, claimC],

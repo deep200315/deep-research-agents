@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.0",
+  "run_id": "20261103T111401Z-smoke-backfill",
+  "experiment": "smoke",
+  "bootstrap": {
+    "resamples": 2000,
+    "seed": 0,
+    "confidence": 0.95
+  },
+  "arms": [
+    {
+      "arm": "lead",
+      "n_items": 1,
+      "metrics": {
+        "replied": {
+          "mean": 1.0,
+          "ci_low": 1.0,
+          "ci_high": 1.0,
+          "n": 1
+        }
+      },
+      "n_calls": 1,
+      "n_real_calls": 1,
+      "tokens": {
+        "input": 14,
+        "cached_input": 0,
+        "output": 1,
+        "reasoning": 0
+      },
+      "latency_ms": null,
+      "cost_usd": 0.0,
+      "cost_per_item_usd": 0.0,
+      "n_unpriced_calls": 1,
+      "n_errors": 0
+    },
+    {
+      "arm": "judge",
+      "n_items": 1,
+      "metrics": {
+        "replied": {
+          "mean": 1.0,
+          "ci_low": 1.0,
+          "ci_high": 1.0,
+          "n": 1
+        }
+      },
+      "n_calls": 1,
+      "n_real_calls": 1,
+      "tokens": {
+        "input": 11,
+        "cached_input": 0,
+        "output": 2,
+        "reasoning": 0
+      },
+      "latency_ms": null,
+      "cost_usd": 0.0,
+      "cost_per_item_usd": 0.0,
+      "n_unpriced_calls": 1,
+      "n_errors": 0
+    }
+  ],
+  "deltas": []
+}
