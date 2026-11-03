@@ -27,6 +27,8 @@ from app.schemas.research import (
 )
 from tests.test_agents_fixtures import FakeTools, make_service
 
+pytestmark = pytest.mark.integration
+
 QUESTION = (
     "What is the periodicity of KYC updation for high risk customers and what cooling-off "
     "period applies to digital loans?"

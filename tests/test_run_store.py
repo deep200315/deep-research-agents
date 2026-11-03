@@ -1,6 +1,8 @@
 from datetime import UTC, datetime
 from pathlib import Path
 
+import pytest
+
 from app.core.run_store import RunStore
 from app.db.session import Database
 from app.schemas.research import (
@@ -20,6 +22,8 @@ from app.schemas.study import (
     QuestionScore,
     StudyRunConfig,
 )
+
+pytestmark = pytest.mark.integration
 
 BUDGET = Budget(max_requests=10, max_tool_calls=10, max_tokens=1000)
 

@@ -2,6 +2,8 @@
 
 from datetime import UTC, datetime
 
+import pytest
+
 from app.core.retrieval.base import CorpusReader
 from app.schemas.corpus import Chunk, DocKind, DocumentRecord, Publisher
 
@@ -136,6 +138,7 @@ def regulatory_corpus() -> TinyCorpus:
     return TinyCorpus(docs, chunks)
 
 
+@pytest.mark.unit
 def test_tiny_corpus_is_a_corpus_reader() -> None:
     corpus: CorpusReader = regulatory_corpus()
     assert len(corpus.documents()) == len(TEXTS)

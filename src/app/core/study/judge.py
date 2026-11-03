@@ -3,17 +3,22 @@
 The prompt is a `JudgeInput` as JSON. With the fake provider the model is a `FunctionModel` running
 `_fake_judge` (a rule on fact recall); otherwise every call goes through `ModelFactory`'s budgeted
 client, so each one spends HARD_LIMIT.
+
+The grade comes back as prompted JSON text, not a tool call, so any chat model can judge, and each
+judgment is exactly one request: an output that does not parse is recorded, never retried.
 """
 
-from pydantic_ai import Agent
+from pydantic_ai import Agent, PromptedOutput
+from pydantic_ai.exceptions import UnexpectedModelBehavior, UsageLimitExceeded
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
     ModelResponse,
-    ToolCallPart,
+    TextPart,
     UserPromptPart,
 )
 from pydantic_ai.models.function import AgentInfo
+from pydantic_ai.usage import UsageLimits
 
 from app.core.llm.models import ModelFactory, Role
 from app.core.study.metrics import fact_hits
@@ -76,7 +81,7 @@ def _prompt(messages: list[ModelMessage]) -> str:
 def _fake_judge(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
     payload = JudgeInput.model_validate_json(_prompt(messages))
     grade = fake_grade(payload.answer, payload.facts)
-    return ModelResponse(parts=[ToolCallPart(info.output_tools[0].name, grade.model_dump())])
+    return ModelResponse(parts=[TextPart(grade.model_dump_json())])
 
 
 class Judge:
@@ -84,9 +89,10 @@ class Judge:
         self.models = models
         self.agent = Agent(
             models.model(Role.JUDGE, _fake_judge),
-            output_type=_Grade,
+            output_type=PromptedOutput(_Grade),
             instructions=RUBRIC,
             name="judge",
+            retries=0,
         )
 
     @property
@@ -102,6 +108,15 @@ class Judge:
             facts=question.facts,
             answer=answer,
         )
-        result = await self.agent.run(payload.model_dump_json(indent=2))
+        try:
+            result = await self.agent.run(
+                payload.model_dump_json(indent=2), usage_limits=UsageLimits(request_limit=1)
+            )
+        except (UnexpectedModelBehavior, UsageLimitExceeded) as error:
+            return JudgeVerdict(
+                label="incorrect",
+                reason=f"Judge output could not be parsed: {error.message[:200]}",
+                fake=self.models.fake,
+            )
         grade = result.output
         return JudgeVerdict(label=grade.label, reason=grade.reason, fake=self.models.fake)

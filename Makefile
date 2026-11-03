@@ -1,4 +1,4 @@
-.PHONY: install lint format typecheck test run web web-build corpus index ask study demo
+.PHONY: install lint format typecheck test coverage secret-scan check run web web-build corpus index ask study demo
 
 install:
 	uv sync --all-groups --all-extras
@@ -17,8 +17,20 @@ typecheck:
 	uv run mypy
 	cd web && npm run typecheck
 
+# Unit, integration and e2e tests; offline. Real-model tests need `uv run pytest --live -m live`.
 test:
 	uv run pytest -q
+	cd web && npm test
+
+# Coverage of core/ (floor 80%)
+coverage:
+	uv run pytest -q --cov=app.core --cov-report=term-missing:skip-covered --cov-fail-under=80
+
+secret-scan:
+	uv run dra secret-scan
+
+# Everything a change must pass, from a fresh clone in a clean shell
+check: lint typecheck coverage secret-scan
 	cd web && npm test
 
 # API on http://127.0.0.1:8006 (docs at /docs; serves the built dashboard at / too)

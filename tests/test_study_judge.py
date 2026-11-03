@@ -9,6 +9,8 @@ from app.core.llm.models import ModelFactory
 from app.core.study.judge import Judge
 from app.schemas.study import Dependency, GoldFact, GoldSource, StudyQuestion
 
+pytestmark = pytest.mark.unit
+
 QUESTION = StudyQuestion(
     id="q001",
     question="What is the limit and the period for small accounts?",

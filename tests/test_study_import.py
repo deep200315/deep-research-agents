@@ -12,6 +12,8 @@ from app.schemas.research import Budget, Mode, Usage
 from app.schemas.study import Dependency, JudgeVerdict, QuestionScore, StudyRunConfig
 from tests.test_run_store import _result
 
+pytestmark = pytest.mark.integration
+
 
 def _write_run(run_dir: Path, *, finished: bool) -> None:
     run_dir.mkdir(parents=True)

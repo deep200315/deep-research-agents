@@ -3,7 +3,11 @@
 import itertools
 import re
 
+import pytest
+
 from app.core.corpus.chunk import MAX_CHARS, chunk_text
+
+pytestmark = pytest.mark.unit
 
 
 def sentence(i: int) -> str:

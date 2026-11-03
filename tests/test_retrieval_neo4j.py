@@ -22,6 +22,7 @@ NEO4J = {
     if name.startswith("DRA_NEO4J_")
 }
 pytestmark = [
+    pytest.mark.integration,
     pytest.mark.neo4j,
     pytest.mark.skipif(not NEO4J.get("neo4j_uri"), reason="needs DRA_NEO4J_URI"),
 ]

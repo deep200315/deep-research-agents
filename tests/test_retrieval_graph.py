@@ -1,7 +1,11 @@
 from pathlib import Path
 
+import pytest
+
 from app.core.retrieval.graph import GraphStore, InMemoryGraphStore, populate
 from tests.test_retrieval_corpus import AMENDMENT, ORIGINAL, regulatory_corpus
+
+pytestmark = pytest.mark.unit
 
 AMENDED_REF = "dor.str.rec.57/21.06.001/2023-24"
 BR_ACT = "banking regulation act 1949"

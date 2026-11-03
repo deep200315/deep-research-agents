@@ -16,6 +16,8 @@ from app.schemas.study import (
     StudyReport,
 )
 
+pytestmark = pytest.mark.unit
+
 IND, PART, STRONG = Dependency.INDEPENDENT, Dependency.PARTIAL, Dependency.STRONG
 
 

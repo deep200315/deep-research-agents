@@ -3,6 +3,8 @@ import pytest
 from app.schemas.corpus import link_allowed
 from app.schemas.research import Citation
 
+pytestmark = pytest.mark.unit
+
 
 @pytest.mark.parametrize(
     ("url", "allowed"),

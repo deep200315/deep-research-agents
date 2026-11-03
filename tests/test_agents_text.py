@@ -1,6 +1,7 @@
 """Unit tests for the deterministic pieces: splitting, plan padding, claims, verdicts, budget
 shares and the single agent's history compaction."""
 
+import pytest
 from pydantic_ai.messages import (
     ModelMessage,
     ModelRequest,
@@ -22,6 +23,8 @@ from app.core.agents.single import compactor
 from app.core.agents.text import merge_claims, sentences, split_question
 from app.schemas.corpus import HitSource, SearchHit
 from app.schemas.research import Budget, Verdict
+
+pytestmark = pytest.mark.unit
 
 LONG = (
     "Periodic updation shall be carried out once in every two years for high risk customers. "

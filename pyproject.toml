@@ -14,6 +14,7 @@ dependencies = [
     "pydantic-ai-slim[openai]>=2.65.0",
     "pydantic-settings>=2.16.2",
     "pypdf>=6.21.4",
+    "python-dotenv>=1.2.4",
     "pyyaml>=6.0.3",
     "qdrant-client>=1.20.0",
     "sqlalchemy>=2.1.6",
@@ -43,6 +44,7 @@ packages = ["src/app"]
 dev = [
     "mypy>=2.4.1",
     "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
     "ruff>=0.17.3",
     "types-pyyaml>=6.0.12.20261103",
 ]
@@ -77,9 +79,12 @@ warn_required_dynamic_aliases = true
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-m 'not network and not corpus'"
+addopts = "--strict-markers"
 markers = [
-    "network: fetches from the internet",
-    "corpus: needs the ingested corpus (run `make corpus` first)",
+    "unit: one component, in memory",
+    "integration: several components together (database, retrieval, agents)",
+    "e2e: the whole stack through the API",
+    "live: real model calls; opt-in with --live, never part of make test",
+    "gpu: needs an NVIDIA GPU",
     "neo4j: needs a Neo4j server (DRA_NEO4J_URI)",
 ]

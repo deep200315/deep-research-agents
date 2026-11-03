@@ -16,6 +16,8 @@ from app.core.study.metrics import (
 from app.schemas.corpus import Chunk, DocKind, DocumentRecord, Publisher
 from app.schemas.study import GoldFact, GoldSource
 
+pytestmark = pytest.mark.unit
+
 
 class MemoryCorpus:
     """A CorpusReader over in-memory documents, each given as its list of chunk texts."""

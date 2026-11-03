@@ -26,6 +26,8 @@ from app.schemas.study import (
 )
 from tests.test_study_metrics import MemoryCorpus
 
+pytestmark = pytest.mark.integration
+
 PASSAGES = {
     "q001": "Banks shall update the KYC of high-risk customers at least once every two years.",
     "q002": "Small accounts may receive credits of up to Rs. 1 lakh in a financial year.",

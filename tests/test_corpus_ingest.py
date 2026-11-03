@@ -17,6 +17,8 @@ from app.schemas.corpus import DocumentRecord, FetchFailure, Publisher
 from tests.test_corpus_extract import RBI_PAGE, make_pdf
 from tests.test_corpus_fetch import F5_PAGE, UNAUTHORISED, FakeTime, Route, transport
 
+pytestmark = pytest.mark.integration
+
 PDF = make_pdf(["1. The settlement cycle shall be T+1 for all scrips.", "2. Effective now."])
 ROUTES: dict[str, Route] = {
     "https://www.rbi.test/robots.txt": (418, UNAUTHORISED),

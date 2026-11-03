@@ -1,6 +1,8 @@
 import asyncio
 from pathlib import Path
 
+import pytest
+
 from app.config import Settings
 from app.core.retrieval.base import ResearchTools
 from app.core.retrieval.graph import InMemoryGraphStore, populate
@@ -9,6 +11,8 @@ from app.core.retrieval.index import build_indexes, graph_path, load_toolbox
 from app.core.retrieval.vector import VectorIndex
 from app.schemas.corpus import HitSource
 from tests.test_retrieval_corpus import AMENDMENT, ORIGINAL, TinyCorpus, regulatory_corpus
+
+pytestmark = pytest.mark.integration
 
 # The amendment never says "risk weight", "consumer credit" or "personal loans": it only cites the
 # original circular by number, so plain vector search cannot find it.

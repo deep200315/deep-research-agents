@@ -1,9 +1,13 @@
+import pytest
+
 from app.core.retrieval.entities import (
     EntityKind,
     extract_entities,
     normalise_key,
     reference_keys,
 )
+
+pytestmark = pytest.mark.unit
 
 
 def keys(text: str, kind: EntityKind) -> list[str]:

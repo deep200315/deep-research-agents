@@ -3,12 +3,15 @@
 import asyncio
 from pathlib import Path
 
+import pytest
 from pydantic_ai.messages import ModelRequest, ToolReturnPart
 
 from app.core.agents.outputs import Passage
 from app.core.agents.text import sentences
 from app.schemas.research import Budget, Mode, ResearchEvent, ToolCalled
 from tests.test_agents_fixtures import PASSAGES, make_service
+
+pytestmark = pytest.mark.integration
 
 QUESTION = (
     "What is the periodicity of KYC updation for high risk customers and what cooling-off "

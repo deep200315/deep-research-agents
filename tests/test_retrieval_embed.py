@@ -1,6 +1,10 @@
 import math
 
+import pytest
+
 from app.core.retrieval.embed import HashingEmbedder, tokenize
+
+pytestmark = pytest.mark.unit
 
 
 def cosine(a: list[float], b: list[float]) -> float:

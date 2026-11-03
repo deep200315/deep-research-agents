@@ -7,7 +7,7 @@ from typing import Annotated
 import typer
 import uvicorn
 
-from app.config import get_settings
+from app.config import ROOT, get_settings
 from app.core.corpus.ingest import ingest, rechunk
 from app.core.corpus.store import CorpusStore
 from app.core.llm.azure import AzureConfigError
@@ -16,6 +16,7 @@ from app.core.llm.models import ModelFactory, Role
 from app.core.llm.smoke import smoke
 from app.core.retrieval.index import build_indexes
 from app.core.run_store import RunStore
+from app.core.secret_scan import env_secrets, files_to_scan, scan
 from app.core.services import build_services
 from app.core.study.importer import import_study
 from app.core.study.questions import check_questions, dependency_counts, load_questions
@@ -172,6 +173,20 @@ def study_import(run_dir: Path) -> None:
     settings = get_settings()
     run_id = import_study(RunStore(Database(settings.database_url)), run_dir)
     typer.echo(f"imported study {run_id}")
+
+
+@app.command("secret-scan")
+def secret_scan() -> None:
+    """Fail if a key, endpoint URL or host appears in tracked files, logs, results or the DB."""
+    settings = get_settings()
+    extra = [ROOT / "results", ROOT / "runs", settings.data_dir / "traces"]
+    extra += [settings.ledger_path, settings.data_dir / "dra.db"]
+    findings = scan(files_to_scan(ROOT, extra), env_secrets(settings.azure_env_file), ROOT)
+    for finding in findings:
+        typer.echo(f"{finding.kind}: {finding.path}", err=True)
+    typer.echo(f"secret scan: {len(findings)} finding(s)")
+    if findings:
+        raise typer.Exit(1)
 
 
 @app.command()

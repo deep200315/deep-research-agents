@@ -11,6 +11,8 @@ from app.core.llm.budget import BudgetExceededError, CallBudget
 from app.core.llm.models import ModelFactory, Role
 from app.core.llm.smoke import smoke
 
+pytestmark = pytest.mark.unit
+
 # Made-up values in a temp file: tests never read the owner's real endpoints file.
 ENV = """\
 AZURE_DEEPSEEK_BASE_URL=https://deepseek.test/openai/v1

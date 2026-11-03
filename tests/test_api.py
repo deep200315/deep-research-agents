@@ -15,6 +15,8 @@ from app.main import create_app
 from app.schemas.corpus import DocKind, DocumentRecord, Publisher
 from app.schemas.study import Dependency, GoldFact, GoldSource, StudyQuestion
 
+pytestmark = pytest.mark.e2e
+
 # Short synthetic test documents in the shape of the real corpus (not real circulars).
 DOCS = {
     "test-kyc-direction": (

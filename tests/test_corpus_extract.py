@@ -1,6 +1,10 @@
 """HTML and PDF text extraction: the document, not the site around it, one paragraph per line."""
 
+import pytest
+
 from app.core.corpus.extract import extract_text, html_to_text, normalize_ws, pdf_to_text
+
+pytestmark = pytest.mark.unit
 
 # The shape of an RBI page: an ASP.NET form around menus, an archive tree and `table.tablebg`.
 RBI_PAGE = """<!DOCTYPE html><html><head><title>RBI</title><style>p { color: red }</style>

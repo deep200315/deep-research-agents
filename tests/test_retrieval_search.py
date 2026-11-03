@@ -1,9 +1,13 @@
 import asyncio
 
+import pytest
+
 from app.core.retrieval.search import LocalCorpusSearch, WebSearch
 from app.core.retrieval.vector import VectorIndex
 from app.schemas.corpus import HitSource
 from tests.test_retrieval_corpus import AMENDMENT, ORIGINAL, regulatory_corpus
+
+pytestmark = pytest.mark.unit
 
 KYC_QUERY = "How often must KYC be updated for high risk customers?"
 

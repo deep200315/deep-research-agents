@@ -11,6 +11,8 @@ from app.core.study.questions import (
 from app.schemas.study import Dependency, GoldFact, GoldSource, StudyQuestion
 from tests.test_study_metrics import MemoryCorpus
 
+pytestmark = pytest.mark.unit
+
 PASSAGE = "Banks shall update the KYC of high-risk customers at least once every two years."
 
 

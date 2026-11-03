@@ -9,6 +9,8 @@ from app.config import Settings
 from app.core.llm.budget import BudgetExceededError, CallBudget, ProviderStoppedError
 from app.core.llm.models import BudgetedTransport, ModelFactory, Role
 
+pytestmark = pytest.mark.unit
+
 
 def _ok(request: httpx2.Request) -> httpx2.Response:
     return httpx2.Response(200, json={"ok": True})

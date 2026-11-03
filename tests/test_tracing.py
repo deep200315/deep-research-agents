@@ -9,6 +9,8 @@ from app.core.tracing import MAX_ATTR_CHARS, Tracing, langfuse_target
 from app.schemas.trace import SpanRecord
 from tests.test_agents_fixtures import make_settings
 
+pytestmark = pytest.mark.integration
+
 
 def test_spans_land_in_the_jsonl_file_and_in_memory(tmp_path: Path) -> None:
     settings = make_settings(tmp_path)

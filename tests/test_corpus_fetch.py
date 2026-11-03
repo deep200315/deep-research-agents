@@ -11,6 +11,8 @@ from app.core.corpus import fetch
 from app.core.corpus.fetch import BOT_PROTECTION, Fetcher, FetchError, is_bot_protection
 from app.schemas.corpus import SiteTerms
 
+pytestmark = pytest.mark.unit
+
 # Shapes of real block pages: F5's challenge, and what www.rbi.org.in serves for robots.txt.
 F5_PAGE = (
     b'<!DOCTYPE html><html><head><script src="/TSPD/08c70ea5e1ab?type=7"></script></head>'
