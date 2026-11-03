@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from app.config import Settings
 from app.core.tracing import MAX_ATTR_CHARS, Tracing, langfuse_target
 from app.schemas.trace import SpanRecord
 from tests.test_agents_fixtures import make_settings
@@ -62,3 +63,19 @@ def test_langfuse_keys_without_the_extra_fail_fast(
     settings = make_settings(tmp_path, langfuse_public_key="pk", langfuse_secret_key="sk")
     with pytest.raises(RuntimeError, match="langfuse"):
         Tracing(settings)
+
+
+def test_trace_file_never_holds_endpoint_hosts_or_keys(tmp_path: Path) -> None:
+    host = "my-res." + "example-cloud.net"
+    key = "e" * 40
+    env = tmp_path / ".env.azure"
+    env.write_text(f"AZURE_GPT4O_BASE_URL=https://{host}/openai/v1\nAZURE_GPT4O_API_KEY={key}\n")
+    tracing = Tracing(Settings(data_dir=tmp_path, azure_env_file=env))
+    with tracing.tracer.start_as_current_span("chat gpt-4o") as span:
+        span.set_attribute("server.address", host)
+        span.set_attribute("gen_ai.input.messages", f"calling https://{host}/x with {key}")
+    tracing.shutdown()
+    stored = tracing.path.read_text()
+    assert host not in stored
+    assert key not in stored
+    assert "chat gpt-4o" in stored

@@ -2,6 +2,8 @@
 Langfuse (only when both Langfuse keys are set).
 
 The file exporter runs synchronously, so a run's spans are on disk by the time the run returns.
+It redacts attributes first (runlog's redactor with the Azure keys and hosts as canaries): model
+spans carry the endpoint's host in `server.address`, and the API serves this file.
 """
 
 import base64
@@ -24,8 +26,10 @@ from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanE
 from opentelemetry.trace import StatusCode, Tracer, format_span_id, format_trace_id
 from pydantic_ai.capabilities.instrumentation import Instrumentation
 from pydantic_ai.models.instrumented import InstrumentationSettings
+from runlog.core.redact import Redactor
 
 from app.config import Settings
+from app.core.secret_scan import env_secrets
 from app.schemas.trace import SpanRecord
 
 MAX_ATTR_CHARS = 8000  # long message dumps are cut in the local file only
@@ -36,7 +40,7 @@ _STATUS: dict[StatusCode, Literal["unset", "ok", "error"]] = {
 }
 
 
-def to_record(span: ReadableSpan) -> SpanRecord:
+def to_record(span: ReadableSpan, redactor: Redactor | None = None) -> SpanRecord:
     ctx = span.get_span_context()
     start = span.start_time or 0
     end = span.end_time or start
@@ -44,6 +48,8 @@ def to_record(span: ReadableSpan) -> SpanRecord:
         k: v[:MAX_ATTR_CHARS] if isinstance(v, str) else (list(v) if isinstance(v, tuple) else v)
         for k, v in (span.attributes or {}).items()
     }
+    if redactor is not None:
+        attributes = redactor.json(attributes)
     return SpanRecord.model_validate(
         {
             "trace_id": format_trace_id(ctx.trace_id) if ctx else "",
@@ -62,12 +68,13 @@ def to_record(span: ReadableSpan) -> SpanRecord:
 class JsonlSpanExporter(SpanExporter):
     """Appends one `SpanRecord` per line."""
 
-    def __init__(self, path: Path) -> None:
+    def __init__(self, path: Path, redactor: Redactor) -> None:
         self.path = path
+        self.redactor = redactor
         self._lock = threading.Lock()
 
     def export(self, spans: Sequence[ReadableSpan]) -> SpanExportResult:
-        lines = [to_record(s).model_dump_json() + "\n" for s in spans]
+        lines = [to_record(s, self.redactor).model_dump_json() + "\n" for s in spans]
         with self._lock:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             with self.path.open("a", encoding="utf-8") as f:
@@ -91,7 +98,10 @@ class Tracing:
         self.provider = TracerProvider(
             resource=Resource.create({"service.name": "deep-research-agents"})
         )
-        self.provider.add_span_processor(SimpleSpanProcessor(JsonlSpanExporter(self.path)))
+        redactor = Redactor([s.decode() for s in env_secrets(settings.azure_env_file)])
+        self.provider.add_span_processor(
+            SimpleSpanProcessor(JsonlSpanExporter(self.path, redactor))
+        )
         self.memory = InMemorySpanExporter() if in_memory else None
         if self.memory is not None:
             self.provider.add_span_processor(SimpleSpanProcessor(self.memory))
