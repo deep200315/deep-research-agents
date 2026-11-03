@@ -1548,3 +1548,9 @@ pre {
     justify-content: flex-end;
   }
 }
+
+/* URLs of sites that do not permit deep links: plain, selectable, wrapping text. */
+.url-text {
+  user-select: all;
+  overflow-wrap: anywhere;
+}

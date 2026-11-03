@@ -30,6 +30,8 @@ export interface DocumentRecord {
   raw_path: string;
   text_path: string;
   text_chars: number;
+  /** false for hosts whose terms forbid deep links (RBI): show the URL as plain text */
+  link_allowed: boolean;
 }
 
 /** how a passage was retrieved; "read" is a direct chunk read rather than a search */
@@ -44,6 +46,7 @@ export interface SearchHit {
   text: string;
   score: number;
   via: HitSource;
+  link_allowed: boolean;
 }
 
 export interface CorpusStats {
@@ -93,6 +96,8 @@ export interface Citation {
   url: string;
   /** the supporting span, copied from the chunk text; may be empty */
   quote: string;
+  /** false for hosts whose terms forbid deep links (RBI): show the URL as plain text */
+  link_allowed: boolean;
 }
 
 export interface Claim {

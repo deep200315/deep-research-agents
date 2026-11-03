@@ -11,7 +11,7 @@ from typing import Annotated, Literal
 
 from pydantic import Field, computed_field
 
-from app.schemas.corpus import ChunkId, DocId, Frozen
+from app.schemas.corpus import ChunkId, DocId, Frozen, link_allowed
 
 
 class Mode(StrEnum):
@@ -67,6 +67,11 @@ class Citation(Frozen):
     title: str
     url: str
     quote: str = ""  # the supporting span, copied from the chunk text
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def link_allowed(self) -> bool:
+        return link_allowed(self.url)
 
 
 class Claim(Frozen):

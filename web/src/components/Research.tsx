@@ -4,6 +4,7 @@ import type { Budget, ResearchPlan, ResearchResult, ToolCalled } from "../api.ts
 import { fmtInt, fmtPct, fmtSeconds, fmtTokens, fmtUsd, hostOf, plural } from "../format.ts";
 import { claimRows, isRunning, numberCitations, type Lane, type LiveState } from "../live.ts";
 import { FakeBadge, ModeBadge, StatusPill, VerdictBadge } from "./Badges.tsx";
+import { SourceLink } from "./SourceLink.tsx";
 
 const STEPS_MULTI = ["Plan", "Research", "Check citations", "Answer"] as const;
 const STEPS_SINGLE = ["Research", "Check citations", "Answer"] as const;
@@ -260,12 +261,13 @@ export function AnswerView({ result }: { result: ResearchResult }) {
               <li key={n} id={anchor(n)} className="source">
                 <span className="source-n num">{n}</span>
                 <div className="source-body">
-                  <a href={citation.url} target="_blank" rel="noreferrer">
+                  <SourceLink url={citation.url} linkAllowed={citation.link_allowed}>
                     {citation.title}
-                  </a>
+                  </SourceLink>
                   <span className="muted small">
                     {" "}
-                    {hostOf(citation.url)} · <code>{citation.chunk_id}</code>
+                    {citation.link_allowed ? hostOf(citation.url) : citation.url} ·{" "}
+                    <code>{citation.chunk_id}</code>
                   </span>
                   {citation.quote && <blockquote className="quote">{citation.quote}</blockquote>}
                 </div>

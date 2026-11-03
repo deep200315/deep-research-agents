@@ -176,7 +176,7 @@ the results here with `uv run dra study import results/gpu/study/<run_id>`. Only
 
 ## Corpus and site terms
 
-69 documents: 40 RBI HTML pages from www.rbi.org.in (KYC, NBFC and bank credit including digital
+69 documents: 40 RBI HTML pages from `www.rbi.org.in` (KYC, NBFC and bank credit including digital
 lending, cards, NBFC scale-based regulation, payments, seven Monetary Policy Committee resolutions
 and three policy statements, five Annual Report 2025-26 chapters) and 29 SEBI PDFs (mutual funds,
 listing obligations and related-party transactions, T+1/T+0 settlement, stock brokers, foreign
@@ -185,10 +185,12 @@ document-to-document citations.
 
 - **RBI.** `rbidocs.rbi.org.in` answers every request with an F5 bot challenge, so its PDFs are not
   used. `www.rbi.org.in` serves its HTML pages to an honest client but not its robots.txt. RBI's
-  [Disclaimer](https://www.rbi.org.in/Scripts/Disclaimer.aspx) prohibits caching of, linking to and
-  framing the site without permission; whether this private research copy and the citation links
-  are acceptable is with the owner. Raw and text copies stay local (git-ignored); only the manifest
-  of URLs and hashes is committed.
+  Disclaimer (`www.rbi.org.in/Scripts/Disclaimer.aspx`) prohibits caching of, linking to and
+  framing the site without permission. Until the owner decides, RBI copies stay local (git-ignored;
+  only the manifest of URLs and hashes is committed) and RBI URLs are shown as plain text, never as
+  links, in this README, the API (`link_allowed: false` on documents, hits and citations) and the
+  dashboard. SEBI links stay clickable. Every question's `topic` starts with `rbi-` or `sebi-`, so a
+  SEBI-only study is one filter away.
 - **SEBI.** robots.txt allows everything but `/js` and `/css`. The
   [Website Policy](https://www.sebi.gov.in/website-policy.html) allows reproduction after asking
   permission by email, with the source acknowledged; direct links need no permission; no framing.

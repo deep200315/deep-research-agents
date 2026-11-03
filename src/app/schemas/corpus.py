@@ -3,11 +3,21 @@
 from datetime import date, datetime
 from enum import StrEnum
 from typing import Annotated, Any, Literal
+from urllib.parse import urlsplit
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl, model_validator
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, computed_field, model_validator
 
 DocId = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9_-]{2,79}$")]
 ChunkId = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9_-]{2,79}#\d{4}$")]
+
+# RBI's Disclaimer forbids deep links to its pages without permission, so until the owner decides
+# otherwise their URLs are shown as plain text, never as links. SEBI links stay clickable.
+NO_LINK_HOSTS = ("rbi.org.in",)
+
+
+def link_allowed(url: str) -> bool:
+    host = urlsplit(url).hostname or ""
+    return not any(host == h or host.endswith(f".{h}") for h in NO_LINK_HOSTS)
 
 
 class Frozen(BaseModel):
@@ -83,6 +93,11 @@ class DocumentRecord(Frozen):
     text_path: str  # relative to the corpus dir
     text_chars: Annotated[int, Field(ge=0)]
 
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def link_allowed(self) -> bool:
+        return link_allowed(str(self.url))
+
 
 class FetchFailure(Frozen):
     doc_id: DocId
@@ -119,6 +134,11 @@ class SearchHit(Frozen):
     text: str
     score: float
     via: HitSource
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def link_allowed(self) -> bool:
+        return link_allowed(str(self.url))
 
 
 class CorpusStats(Frozen):

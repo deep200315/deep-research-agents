@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { corpusQuery, type DocKind, type Publisher } from "../api.ts";
+import { SourceLink } from "../components/SourceLink.tsx";
 import { Empty, ErrorState, Loading } from "../components/States.tsx";
 import { fmtBytes, fmtDate, fmtDateTime, fmtInt, hostOf, shortHash } from "../format.ts";
 
@@ -86,10 +87,10 @@ export function CorpusPage() {
                     </td>
                     <td className="small">{doc.reference ?? "—"}</td>
                     <td className="nowrap num">{fmtDate(doc.issued_on)}</td>
-                    <td className="nowrap">
-                      <a href={doc.url} target="_blank" rel="noreferrer" title={doc.url}>
-                        {hostOf(doc.url)}
-                      </a>
+                    <td className={doc.link_allowed ? "nowrap" : "small"}>
+                      <SourceLink url={doc.url} linkAllowed={doc.link_allowed}>
+                        {doc.link_allowed ? hostOf(doc.url) : doc.url}
+                      </SourceLink>
                     </td>
                     <td className="nowrap muted small">{fmtDateTime(doc.fetched_at)}</td>
                     <td>

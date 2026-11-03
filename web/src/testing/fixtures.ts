@@ -32,6 +32,7 @@ const kycCitation: Citation = {
   title: "Master Direction - Know Your Customer (KYC) Direction, 2016",
   url: "https://rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=11566",
   quote: "at least once in every two years for high risk customers",
+  link_allowed: false,
 };
 const sebiCitation: Citation = {
   chunk_id: "sebi-kra-2023#0007",
@@ -39,6 +40,7 @@ const sebiCitation: Citation = {
   title: "SEBI circular on KYC Registration Agencies",
   url: "https://www.sebi.gov.in/legal/circulars/kra.html",
   quote: "",
+  link_allowed: true,
 };
 
 export const claimA: Claim = {
