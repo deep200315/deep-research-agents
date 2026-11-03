@@ -21,3 +21,4 @@ data/graph.json
 data/llm_ledger.lock
 runs/
 .coverage
+data/study/local/

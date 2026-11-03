@@ -287,7 +287,14 @@ export interface GoldFact {
 
 export interface GoldSource {
   doc_id: string;
-  passage: string;
+  /** verbatim words; null where the publisher's terms forbid copies (RBI): see paraphrase */
+  passage: string | null;
+  paraphrase: string | null;
+  section: string | null;
+  url: string | null;
+  start: number | null;
+  end: number | null;
+  sha256: string | null;
 }
 
 export interface StudyQuestion {

@@ -66,7 +66,13 @@ def citation_scores(
     """
     chunks = [corpus.chunk(cid) for cid in cited_chunk_ids]
     hits = [
-        [c is not None and c.doc_id == s.doc_id and covers(c.text, s.passage) for s in sources]
+        [
+            c is not None
+            and c.doc_id == s.doc_id
+            and s.passage is not None
+            and covers(c.text, s.passage)
+            for s in sources
+        ]
         for c in chunks
     ]
     precision = sum(any(row) for row in hits) / len(hits) if hits else None

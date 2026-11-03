@@ -292,6 +292,17 @@ export const questions: StudyQuestion[] = [
     subquestions: ["high", "medium", "low"],
     gold_answer: "",
     facts: [{ statement: "two years", any_of: ["two years"] }],
-    sources: [{ doc_id: "rbi-kyc-md-2016", passage: "at least once in every two years for high risk customers" }],
+    sources: [
+      {
+        doc_id: "rbi-kyc-md-2016",
+        passage: null,
+        paraphrase: "High-risk customers' KYC is renewed at least every two years.",
+        section: "Para 38",
+        url: "https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=11566",
+        start: 1200,
+        end: 1256,
+        sha256: "a".repeat(64),
+      },
+    ],
   },
 ];

@@ -27,10 +27,31 @@ class GoldFact(Frozen):
 
 
 class GoldSource(Frozen):
-    """A passage that supports the gold answer, copied verbatim from the document's text."""
+    """A passage that supports the gold answer.
+
+    Quoted (`passage`, verbatim from the document's text), or, where the publisher's terms forbid
+    copies (RBI), located: a short paraphrase, the section and URL, and the passage's place in the
+    document's whitespace-normalised text with its sha256, so the words can be recovered from the
+    local corpus (`core.study.questions.resolve_sources`) and checked.
+    """
 
     doc_id: DocId
-    passage: Annotated[str, Field(min_length=20)]
+    passage: Annotated[str, Field(min_length=20)] | None = None
+    paraphrase: str | None = None
+    section: str | None = None
+    url: str | None = None
+    start: Annotated[int, Field(ge=0)] | None = None
+    end: Annotated[int, Field(gt=0)] | None = None
+    sha256: Annotated[str, Field(pattern=r"^[0-9a-f]{64}$")] | None = None
+
+    @model_validator(mode="after")
+    def _quoted_or_located(self) -> "GoldSource":
+        located = None not in (self.paraphrase, self.start, self.end, self.sha256)
+        if self.passage is None and not located:
+            raise ValueError("a source needs its passage, or a paraphrase with start, end, sha256")
+        if located and self.end is not None and self.start is not None and self.end <= self.start:
+            raise ValueError("end must be after start")
+        return self
 
 
 class StudyQuestion(Frozen):

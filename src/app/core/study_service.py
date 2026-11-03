@@ -38,7 +38,7 @@ from app.core.run_store import RunStore
 from app.core.secret_scan import env_secrets
 from app.core.study.judge import Judge
 from app.core.study.metrics import citation_scores, fact_hits, fact_recall
-from app.core.study.questions import load_questions, select_questions
+from app.core.study.questions import load_questions, resolve_sources, select_questions
 from app.core.study.render import render_markdown
 from app.core.study.report import build_report
 from app.schemas.corpus import Frozen
@@ -131,6 +131,9 @@ class StudyService:
             )
             if not questions:
                 raise ValueError(f"no study questions in {self.settings.questions_dir}")
+            questions, problems = resolve_sources(questions, self.corpus)
+            if problems:  # citation recall needs every gold passage's words
+                raise ValueError(f"{len(problems)} gold source(s) unresolved: {problems[0]}")
             semaphore = asyncio.Semaphore(config.concurrency)
             with self._start_log(run_id, run_file, questions) as log:
 

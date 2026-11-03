@@ -1,3 +1,4 @@
+import hashlib
 from pathlib import Path
 
 import pytest
@@ -6,6 +7,7 @@ from app.core.study.questions import (
     check_questions,
     dependency_counts,
     load_questions,
+    resolve_sources,
     select_questions,
 )
 from app.schemas.study import Dependency, GoldFact, GoldSource, StudyQuestion
@@ -130,3 +132,42 @@ def test_select_questions_filters_by_id_then_limits() -> None:
     ]
     with pytest.raises(ValueError, match="unknown question ids: q404"):
         select_questions(questions, question_ids=["q001", "q404"], limit=None)
+
+
+def _located(text: str, passage: str, **changes: object) -> GoldSource:
+    norm = " ".join(text.split())
+    start = norm.index(passage)
+    source = GoldSource(
+        doc_id="rbi-kyc",
+        paraphrase="High-risk customers' KYC is renewed at least every two years.",
+        section="Para 38",
+        url="https://www.rbi.org.in/x",
+        start=start,
+        end=start + len(passage),
+        sha256=hashlib.sha256(passage.encode()).hexdigest(),
+    )
+    return source.model_copy(update=changes)
+
+
+def test_a_source_is_quoted_or_located() -> None:
+    with pytest.raises(ValueError, match="paraphrase with start, end, sha256"):
+        GoldSource(doc_id="rbi-kyc", paraphrase="no location")
+
+
+def test_located_sources_resolve_from_the_corpus() -> None:
+    corpus = MemoryCorpus({"rbi-kyc": ["Para 38:", PASSAGE.replace(" ", "\n  ", 2)]})
+    text = corpus.text("rbi-kyc")
+    q = question("q001", sources=[_located(text, PASSAGE)])
+    [resolved], problems = resolve_sources([q], corpus)
+    assert problems == []
+    assert resolved.sources[0].passage == PASSAGE
+    assert q.sources[0].passage is None  # the committed form keeps no words
+    assert check_questions(all_levels(q), corpus) == []
+
+
+def test_a_changed_document_is_reported_not_guessed() -> None:
+    corpus = MemoryCorpus({"rbi-kyc": ["Para 38:", PASSAGE]})
+    stale = _located(corpus.text("rbi-kyc"), PASSAGE, sha256="0" * 64)
+    [resolved], problems = resolve_sources([question("q001", sources=[stale])], corpus)
+    assert resolved.sources[0].passage is None
+    assert problems and "does not match its sha256" in problems[0]
