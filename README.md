@@ -51,7 +51,7 @@ data/sources.yaml ──► corpus ingester ──► data/corpus/{raw,text}/, m
 | Layer | Where | What it does |
 | --- | --- | --- |
 | Corpus | `core/corpus/` | Fetches each source in `data/sources.yaml`: robots.txt per host, one request per host every 3 s, an honest user agent, a 60 MB per-file and 1 GB total cap, and a refusal (never a workaround) when a bot challenge comes back. Extracts HTML/PDF text, chunks it (750–1,500 characters at paragraph/sentence ends) and writes a manifest line per document with URL, fetch time, SHA-256, size and paths. |
-| Retrieval | `core/retrieval/` | Qdrant in local mode (in memory, built at start-up) over feature-hashing embeddings; BM25 over chunks as the web-search interface (`WebSearch`, local corpus only); regex entities (circular numbers, regulation titles, acronyms) in a graph of documents, chunks and entities, with REFERS_TO edges when one document cites another by number. Graph RAG = vector seeds → shared rare entities and cited documents → re-ranked hits. The graph sits behind a `GraphStore` interface: in-memory by default, `Neo4jGraphStore` when `DRA_GRAPH_BACKEND=neo4j`. |
+| Retrieval | `core/retrieval/` | Qdrant in local mode (in memory, built at start-up) over feature-hashing embeddings; BM25 over chunks as the web-search interface (`WebSearch`, local corpus only); regex entities (circular numbers, regulation titles, acronyms) in a graph of documents, chunks and entities, with REFERS_TO edges when one document cites another by number. Graph RAG = vector seeds → shared rare entities and cited documents → re-ranked hits. The graph sits behind a `GraphStore` interface: in-memory, the default and what every run here used; `Neo4jGraphStore` when `DRA_GRAPH_BACKEND=neo4j` (written, its test skipped without a server; no Neo4j server is installed, owner decision 2026-11-03). |
 | Agents | `core/agents/`, `core/research_service.py` | PydanticAI agents. Multi: lead plans (clamped to 3–5 subtasks) → subagents run with `asyncio.gather`, each a separate `agent.run` with a fresh message history → the lead may run a second round for gaps or steps that needed earlier answers → the lead synthesises claims (citations to chunks not retrieved in this run are dropped) → the citation agent checks each claim against the cited chunk text. Single: one agent with the same tools and budget, a history processor that compacts tool results once seen, then the same citation check. |
 | Models | `core/llm/` | One `ModelFactory`. Fake (`FunctionModel` per role) by default; `azure` or any OpenAI-compatible server otherwise. Every real HTTP request takes one call from a file ledger before it is sent (`HARD_LIMIT`, default 0), the SDK's retries are off, and the first 401/403/429 stops the provider for good. |
 | Tracing | `core/tracing.py` | OpenTelemetry: a `research.run` span per answer, `lead.plan`, `subagent`, `lead.synthesize`, `citation.check`, and PydanticAI's own `invoke_agent`, `chat <model>` (with `gen_ai.usage.input_tokens`/`output_tokens`) and `execute_tool` spans, written to `data/traces/spans.jsonl`. An OTLP exporter to Langfuse switches on only when both Langfuse keys are set. |
@@ -318,6 +318,14 @@ document-to-document citations.
   links, in this README, the API (`link_allowed: false` on documents, hits and citations) and the
   dashboard. SEBI links stay clickable. Every question's `topic` starts with `rbi-` or `sebi-`, so a
   SEBI-only study is one filter away.
+- **RBI text in this repository.** The question set locates RBI gold passages instead of quoting
+  them (the verbatim file stays local). Some of our own questions and gold answers still repeat
+  RBI's long instrument titles and some factual phrasing (12-word runs); the next version of the
+  question set rephrases them, and this study's data stays as it ran (owner decision, 2026-11-03).
+  Earlier commits (from `55ac0b3`) quoted RBI passages; [PUBLISHING.md](PUBLISHING.md) removes them
+  from history right before publication, keeping a private backup bundle. The procedure was run end
+  to end on a throwaway clone on 2026-11-03; the commit hashes recorded in `results/*/*/manifest.json`
+  are the pre-rewrite ones, mapped in `publishing/commit-map.txt` once it has run.
 - **SEBI.** robots.txt allows everything but `/js` and `/css`. The
   [Website Policy](https://www.sebi.gov.in/website-policy.html) allows reproduction after asking
   permission by email, with the source acknowledged; direct links need no permission; no framing.
