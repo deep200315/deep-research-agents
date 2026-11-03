@@ -134,10 +134,14 @@ uv run dra study run --name fake-full
 ```
 
 ```bash
+make web-build
+```
+
+```bash
 make run
 ```
 
-Then open http://127.0.0.1:8006 (API docs at `/docs`). For dashboard development, `make web` serves
+Then open http://127.0.0.1:8006 for the dashboard (API docs at `/docs`). For dashboard development, `make web` serves
 it on http://localhost:5106 with `/api` proxied to 8006.
 
 ```bash
