@@ -1,0 +1,29 @@
+# Body of git-filter-repo's file_info_callback(filename, mode, blob_id, value), used by
+# PUBLISHING.md step 3. The spec (built by `rewrite_rbi_history.py prepare`) says what to replace;
+# it lives outside the repository, because it holds the old text being removed.
+import json
+import os
+
+spec = value.data.get("spec")
+if spec is None:
+    with open(os.environ["DRA_REWRITE_SPEC"], encoding="utf-8") as f:
+        spec = value.data["spec"] = json.load(f)
+name = filename.decode("utf-8")
+if name == spec["questions_path"]:
+    contents = value.get_contents_by_identifier(blob_id)
+    quoted = False
+    for line in contents.decode("utf-8").splitlines():
+        if line.strip():
+            for source in json.loads(line).get("sources", []):
+                if source.get("doc_id", "").startswith("rbi-") and source.get("passage"):
+                    quoted = True
+    if quoted:
+        blob_id = value.insert_file_with_contents(spec["located_questions"].encode("utf-8"))
+elif name in spec["fixture_pairs"]:
+    contents = value.get_contents_by_identifier(blob_id)
+    new = contents
+    for old, replacement in spec["fixture_pairs"][name]:
+        new = new.replace(old.encode("utf-8"), replacement.encode("utf-8"))
+    if new != contents:
+        blob_id = value.insert_file_with_contents(new)
+return (filename, mode, blob_id)
