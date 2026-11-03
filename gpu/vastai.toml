@@ -1,0 +1,30 @@
+# Project A's real-model study on vast.ai, run with the shared vastgpu tool (../00-vastgpu).
+# Renting an instance costs money: only the owner runs `vastgpu up` / `vastgpu run-all`.
+# The model and DRA_HARD_LIMIT below are placeholders until the owner agrees a model and a
+# call count; run_study.sh refuses to start while DRA_HARD_LIMIT is 0.
+project = "dra"
+remote_dir = "/workspace/06-deep-research-agents"
+
+[[stage]]
+name = "study"
+description = "Single- vs multi-agent study against an open tool-calling model served by vLLM"
+# An 8B model in BF16 (~16 GB) plus KV cache for ~8 concurrent agent contexts fits in 48 GB.
+gpu_names = ["L40S", "A100_SXM4", "H100_SXM"]
+num_gpus = 1
+min_gpu_ram_gb = 44
+min_cuda = 13.0
+# The vLLM image (~11 GB compressed), the model weights (~16 GB) and the corpus (< 1 GB).
+disk_gb = 80
+image = "vllm/vllm-openai:v0.33.0"
+setup = "bash gpu/setup.sh"
+run = "bash gpu/run_study.sh"
+results = ["results/gpu"]
+max_hours = 4.0
+extra_query = ["reliability>0.98", "verified=true", "rentable=true"]
+
+[stage.env]
+SERVED_MODEL = "Qwen/Qwen3-8B"
+TOOL_CALL_PARSER = "hermes"
+DRA_HARD_LIMIT = "0"
+STUDY_LIMIT = "10"
+STUDY_NAME = "gpu-{date}-{instance_id}"
