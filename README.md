@@ -96,7 +96,24 @@ The report gives each arm's accuracy with a 95% bootstrap interval, the paired m
 accuracy difference with its interval, wins/losses/ties, and token, cost and latency ratios, for
 all questions and per dependency level, plus the lists of questions where multi-agent won and lost.
 
-<!-- STUDY-NUMBERS -->
+### Where it stands
+
+| What | Result | How to reproduce |
+| --- | --- | --- |
+| Question set | 100 questions (34 independent, 34 partial, 32 strong; 50 RBI, 50 SEBI), every passage verified in its document | `uv run dra study check` |
+| Pipeline check, fake LLM | 200 answers (100 questions × 2 arms) scored and reported in 46 s on this Mac, 0 errors; a fresh clone produces the identical report | `uv run dra study run --name fake-full` |
+| Azure endpoints | 2 real calls, both HTTP 200: gpt-4o (lead) and DeepSeek-V4-Pro (judge) | `DRA_LLM_PROVIDER=azure DRA_HARD_LIMIT=1 uv run dra smoke --role lead` |
+| Real-model study | not run: needs the owner's agreed call count (pilot ceiling: 500 calls) | see "Real models" below |
+
+The fake LLM picks sentences by word overlap and the fake judge counts gold facts, so its
+accuracy, token and latency figures say nothing about multi- versus single-agent research; they are
+deliberately left out of this README.
+
+Known limits: PDF text extraction splits some words ("sett lement"), so passages and retrieval see
+the split forms; one SEBI master circular is only its cover letter (its settlement chapter is a
+separate document); some RBI pages glue footnote numbers onto figures, so questions avoid those
+figures; hashing embeddings are lexical, not semantic (no model download); the citation agent and
+the judge are only as good as the models behind them, which is what the real-model study measures.
 
 ## Run it
 
