@@ -2,9 +2,9 @@
 
 from datetime import date, datetime
 from enum import StrEnum
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, HttpUrl
+from pydantic import BaseModel, ConfigDict, Field, HttpUrl, model_validator
 
 DocId = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9_-]{2,79}$")]
 ChunkId = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9_-]{2,79}#\d{4}$")]
@@ -12,6 +12,15 @@ ChunkId = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9_-]{2,79}#\d{4}$")]
 
 class Frozen(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _drop_computed(cls, data: Any) -> Any:
+        """Accept our own JSON back: computed fields are output-only, so ignore them on input."""
+        computed = cls.model_computed_fields
+        if computed and isinstance(data, dict):
+            return {k: v for k, v in data.items() if k not in computed}
+        return data
 
 
 class Publisher(StrEnum):
