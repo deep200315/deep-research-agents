@@ -10,7 +10,7 @@ what it costs.
 
 > **Status.** Everything runs on this Mac with a deterministic fake LLM. The real-model study is
 > ready behind a hard call cap (`DRA_HARD_LIMIT=0`) and has **not been run yet**: it needs the
-> owner to fill in the Azure endpoints and agree a call count. Numbers from fake runs test the
+> owner to agree a call count (the Azure endpoints answered a one-call smoke test each). Numbers from fake runs test the
 > pipeline; they are not findings, and none of them appear in the résumé bullet.
 
 ## Architecture
