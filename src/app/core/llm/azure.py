@@ -12,6 +12,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 from app.config import AzureModel
 
 
+class AzureConfigError(ValueError):
+    pass
+
+
 class Endpoint(BaseModel):
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -37,7 +41,7 @@ class AzureEndpoints(BaseSettings):
     @classmethod
     def load(cls, path: Path) -> "AzureEndpoints":
         if not path.is_file():
-            raise FileNotFoundError(f"Azure endpoints file not found: {path}")
+            raise AzureConfigError(f"Azure endpoints file not found: {path}")
         return cls(_env_file=path)
 
     def endpoint(self, model: AzureModel) -> Endpoint:
@@ -54,6 +58,8 @@ class AzureEndpoints(BaseSettings):
         }
         missing = [name for name, value in values.items() if not value]
         if missing:
-            raise ValueError(f"{model}: missing {', '.join(missing)} in the Azure endpoints file")
+            raise AzureConfigError(
+                f"{model}: {', '.join(missing)} not set in the Azure endpoints file"
+            )
         base_url, api_key, deployment = values.values()
         return Endpoint(base_url=base_url, api_key=api_key, deployment=deployment)

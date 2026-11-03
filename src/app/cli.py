@@ -9,16 +9,19 @@ import uvicorn
 from app.config import get_settings
 from app.core.corpus.ingest import ingest, rechunk
 from app.core.corpus.store import CorpusStore
-from app.core.llm.budget import CallBudget
+from app.core.llm.azure import AzureConfigError
+from app.core.llm.budget import BudgetExceededError, CallBudget, ProviderStoppedError
 from app.core.llm.models import ModelFactory, Role
 from app.core.llm.smoke import smoke
 from app.core.retrieval.index import build_indexes
 from app.core.services import build_services
 from app.core.study.questions import check_questions, dependency_counts, load_questions
+from app.core.study_service import stops_study
 from app.schemas.research import Budget, Mode, ResearchResult
 from app.schemas.study import StudyRunConfig
 
-app = typer.Typer(no_args_is_help=True, add_completion=False)
+# Never print local variables in tracebacks: a real client holds an API key.
+app = typer.Typer(no_args_is_help=True, add_completion=False, pretty_exceptions_show_locals=False)
 corpus_app = typer.Typer(no_args_is_help=True, help="Fetch and inspect the RBI/SEBI corpus.")
 index_app = typer.Typer(no_args_is_help=True, help="Build the retrieval indexes.")
 study_app = typer.Typer(no_args_is_help=True, help="The single- vs multi-agent study.")
@@ -176,3 +179,20 @@ def serve(
     uvicorn.run(
         "app.main:create_app", factory=True, host=host or settings.host, port=port or settings.port
     )
+
+
+def main() -> None:
+    """Entry point. A budget or provider stop ends the command with one plain line."""
+    try:
+        app()
+    except AzureConfigError as error:
+        typer.echo(f"stopped: {error}", err=True)
+        raise SystemExit(2) from None
+    except Exception as error:
+        if not stops_study(error):
+            raise
+        seen: BaseException | None = error
+        while seen is not None and not isinstance(seen, BudgetExceededError | ProviderStoppedError):
+            seen = seen.__cause__ or seen.__context__
+        typer.echo(f"stopped: {seen}", err=True)
+        raise SystemExit(2) from None

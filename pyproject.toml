@@ -22,7 +22,7 @@ dependencies = [
 ]
 
 [project.scripts]
-dra = "app.cli:app"
+dra = "app.cli:main"
 
 [project.optional-dependencies]
 neo4j = [

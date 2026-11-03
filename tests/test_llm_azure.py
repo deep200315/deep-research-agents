@@ -6,7 +6,7 @@ import httpx2
 import pytest
 
 from app.config import Settings
-from app.core.llm.azure import AzureEndpoints
+from app.core.llm.azure import AzureConfigError, AzureEndpoints
 from app.core.llm.budget import BudgetExceededError, CallBudget
 from app.core.llm.models import ModelFactory, Role
 from app.core.llm.smoke import smoke
@@ -51,7 +51,7 @@ def test_endpoints_map_models_to_variables(tmp_path: Path) -> None:
 
 def test_missing_variables_are_named_not_shown(tmp_path: Path) -> None:
     (tmp_path / "e").write_text("AZURE_GPT4O_API_KEY=secret-value\n")
-    with pytest.raises(ValueError, match="AZURE_GPT4O_BASE_URL") as error:
+    with pytest.raises(AzureConfigError, match="AZURE_GPT4O_BASE_URL") as error:
         AzureEndpoints.load(tmp_path / "e").endpoint("gpt-4o")
     assert "secret-value" not in str(error.value)
 
