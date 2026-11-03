@@ -47,6 +47,9 @@ class Settings(BaseSettings):
     judge_model: str | None = None
     hard_limit: Annotated[int, Field(ge=0)] = 0
     llm_timeout_s: Annotated[float, Field(gt=0)] = 120.0
+    # Real requests in flight per deployment, at most: a 429 stops a run for good, so queue
+    # rather than risk the rate limit (this adds latency, never calls).
+    max_inflight: Annotated[int, Field(ge=1, le=64)] = 4
     # USD per 1M tokens, for cost per answer. 0 means "not priced" (fake or self-hosted).
     usd_per_m_input: Annotated[float, Field(ge=0)] = 0.0
     usd_per_m_output: Annotated[float, Field(ge=0)] = 0.0

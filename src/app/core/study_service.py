@@ -142,6 +142,15 @@ class StudyService:
                             )
                     self.store.save_score(run_id, score)
                     scores.append(score)
+                    log.log(
+                        "info",
+                        "item_scored",
+                        item_id=question.id,
+                        arm=mode.value,
+                        judge=score.judge.label,
+                        calls=len(scope.call_ids),
+                        error=score.error,
+                    )
                     log.add_item(
                         study_item(
                             question,

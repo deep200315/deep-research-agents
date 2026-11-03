@@ -39,6 +39,7 @@ class HttpFacts:
     response_body: Any = None
     tokens: Tokens | None = None
     usage_error: str | None = None
+    rate_limit: dict[str, str] = field(default_factory=dict)  # x-ratelimit-remaining-* headers
 
 
 _scope: ContextVar[CallScope | None] = ContextVar("dra_call_scope", default=None)
@@ -105,6 +106,8 @@ def _finish(handle: RecordedCall, scope: CallScope) -> None:
         call.set_http_status(facts.status)
     if facts.request_id:
         call.set_request_id(facts.request_id)
+    if facts.rate_limit:
+        scope.run.log("debug", "rate_limit", call_id=call.call_id, **facts.rate_limit)
     if facts.usage_error:
         scope.run.log(
             "warning", "usage_shape_unknown", call_id=call.call_id, detail=facts.usage_error

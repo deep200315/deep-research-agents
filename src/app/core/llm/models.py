@@ -6,6 +6,7 @@ Each agent module passes its own fake behaviour (a PydanticAI `FunctionDef`). Wi
 request.
 """
 
+import asyncio
 import json
 from enum import StrEnum
 from typing import Any
@@ -68,6 +69,11 @@ class BudgetedTransport(httpx2.AsyncBaseTransport):
             await response.aread()
             facts.status = response.status_code
             facts.request_id = request_id(response.headers)
+            facts.rate_limit = {
+                name.removeprefix("x-ratelimit-").replace("-", "_"): value
+                for name, value in response.headers.items()
+                if name.lower().startswith("x-ratelimit-remaining")
+            }
             facts.response_body = _json_or_text(response.content)
             if response.status_code == 200:
                 try:
@@ -100,6 +106,7 @@ class LoggedModel(WrapperModel):
         deployment: str,
         real: bool,
         budget: CallBudget,
+        gate: asyncio.Semaphore | None = None,
     ) -> None:
         super().__init__(wrapped)
         self.role = role
@@ -107,8 +114,20 @@ class LoggedModel(WrapperModel):
         self.deployment = deployment
         self.real = real
         self.budget = budget
+        self.gate = gate
 
     async def request(
+        self,
+        messages: list[ModelMessage],
+        model_settings: ModelSettings | None,
+        model_request_parameters: ModelRequestParameters,
+    ) -> ModelResponse:
+        if self.gate is None:
+            return await self._request(messages, model_settings, model_request_parameters)
+        async with self.gate:  # wait for a slot before the ledger is touched
+            return await self._request(messages, model_settings, model_request_parameters)
+
+    async def _request(
         self,
         messages: list[ModelMessage],
         model_settings: ModelSettings | None,
@@ -144,6 +163,7 @@ class ModelFactory:
         self.budget = budget
         self._transport = transport
         self._azure: AzureEndpoints | None = None
+        self._gates: dict[str, asyncio.Semaphore] = {}
 
     @property
     def fake(self) -> bool:
@@ -202,13 +222,18 @@ class ModelFactory:
             inner = OpenAIChatModel(
                 self.deployment(role), provider=OpenAIProvider(openai_client=self.client(role))
             )
+        deployment = self.deployment(role)
+        gate = None
+        if not self.fake:
+            gate = self._gates.setdefault(deployment, asyncio.Semaphore(self.settings.max_inflight))
         return LoggedModel(
             inner,
             role=role,
             provider=self.settings.llm_provider,
-            deployment=self.deployment(role),
+            deployment=deployment,
             real=not self.fake,
             budget=self.budget,
+            gate=gate,
         )
 
     def cost(self, input_tokens: int, output_tokens: int, role: Role | None = None) -> float:

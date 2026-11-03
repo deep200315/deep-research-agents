@@ -202,3 +202,36 @@ def test_the_ledger_caps_real_requests(tmp_path: Path) -> None:
         asyncio.run(Judge(models).judge(QUESTION, "Every two years."))
     assert stops_study(caught.value)
     assert models.budget.status().calls_used == 1
+
+
+def test_real_requests_in_flight_are_capped_per_deployment(tmp_path: Path) -> None:
+    in_flight = peak = 0
+
+    async def handler(request: httpx2.Request) -> httpx2.Response:
+        nonlocal in_flight, peak
+        in_flight += 1
+        peak = max(peak, in_flight)
+        for _ in range(5):  # yield to the other requests, so overlap would show
+            await asyncio.sleep(0)
+        in_flight -= 1
+        return _judge_reply('{"label": "correct", "reason": "ok"}')(request)
+
+    (tmp_path / ".env.azure").write_text(ENV)
+    settings = Settings(
+        data_dir=tmp_path,
+        llm_provider="azure",
+        azure_env_file=tmp_path / ".env.azure",
+        hard_limit=10,
+        max_inflight=2,
+    )
+    models = ModelFactory(
+        settings, CallBudget(10, settings.ledger_path), transport=httpx2.MockTransport(handler)
+    )
+    judge = Judge(models)
+
+    async def six() -> None:
+        await asyncio.gather(*(judge.judge(QUESTION, "Every two years.") for _ in range(6)))
+
+    asyncio.run(six())
+    assert peak == 2
+    assert models.budget.status().calls_used == 6
