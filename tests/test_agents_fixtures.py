@@ -22,19 +22,18 @@ PASSAGES = [
         "rbi-kyc-md-2016#0012",
         "Master Direction - Know Your Customer (KYC) Direction, 2016",
         "https://rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=11566",
-        "Regulated Entities shall adopt a risk-based approach for periodic updation of KYC. "
-        "Periodic updation shall be carried out at least once in every two years for high risk "
-        "customers, once in every eight years for medium risk customers and once in every ten "
-        "years for low risk customers. The time limits run from the date of opening of the "
-        "account or the last KYC updation.",
+        "Regulated entities refresh customer KYC on a risk basis. KYC is refreshed at least "
+        "once every two years for high risk customers, every eight years for medium risk "
+        "customers and every ten years for low risk customers. The clock starts at account "
+        "opening or at the previous update.",
     ),
     (
         "rbi-kyc-md-2016#0003",
         "Master Direction - Know Your Customer (KYC) Direction, 2016",
         "https://rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=11566",
-        "These Directions are issued under Section 35A of the Banking Regulation Act, 1949 and "
-        "Rule 9(14) of the Prevention of Money-Laundering (Maintenance of Records) Rules, 2005. "
-        "They apply to every entity regulated by the Reserve Bank.",
+        "The KYC rules rest on Section 35A of the Banking Regulation Act, 1949 and on the 2005 "
+        "record-keeping rules under the anti-money-laundering law. Every entity the Reserve "
+        "Bank regulates must follow them.",
     ),
     (
         "rbi-kyc-md-2016#0020",
@@ -48,9 +47,9 @@ PASSAGES = [
         "rbi-digital-lending-2022#0006",
         "Guidelines on Digital Lending",
         "https://rbi.org.in/Scripts/NotificationUser.aspx?Id=12382",
-        "Borrowers shall be given a cooling-off period of not less than three days for exiting a "
-        "digital loan by paying the principal and the proportionate APR without any penalty. "
-        "The cooling-off period shall be determined by the Board of the Regulated Entity.",
+        "A borrower may leave a digital loan during a cooling-off period of at least three days "
+        "by repaying the principal and the proportionate APR, with no penalty. The lender's "
+        "Board sets the length of the cooling-off period.",
     ),
     (
         "rbi-digital-lending-2022#0005",

@@ -80,7 +80,8 @@ def test_fake_study_logs_every_agent_call(tmp_path: Path) -> None:
     by_id = {c["call_id"]: c for c in calls}
     for item in items:
         assert item["n_calls"] == per_item[(item["item_id"], item["arm"])]
-        assert by_id[item["judge"]["call_id"]]["role"] == "judge"
+        if item["output"]:  # an empty answer is graded without a model call
+            assert by_id[item["judge"]["call_id"]]["role"] == "judge"
         assert item["input"] and item["reference"]
     summary = json.loads((run_dir / "summary.json").read_text())
     assert {a["arm"] for a in summary["arms"]} == {"single", "multi"}

@@ -22,9 +22,8 @@ DOCS = {
     "test-kyc-direction": (
         "Test KYC Direction",
         "TEST/2024-25/01",
-        "Periodic updation of KYC shall be carried out at least once in every two years for "
-        "high risk customers, once in every eight years for medium risk customers and once in "
-        "every ten years for low risk customers.\n"
+        "KYC is refreshed at least once every two years for high risk customers, every eight "
+        "years for medium risk customers and every ten years for low risk customers.\n"
         "Small accounts may be opened with a self-attested photograph and signature.",
     ),
     "test-kyc-amendment": (
@@ -89,7 +88,7 @@ def _write_questions(questions_dir: Path) -> None:
         sources=[
             GoldSource(
                 doc_id="test-kyc-direction",
-                passage="at least once in every two years for high risk customers",
+                passage="at least once every two years for high risk customers",
             )
         ],
     )

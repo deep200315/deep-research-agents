@@ -27,7 +27,7 @@ from app.schemas.research import Budget, Verdict
 pytestmark = pytest.mark.unit
 
 LONG = (
-    "Periodic updation shall be carried out once in every two years for high risk customers. "
+    "KYC is refreshed once in every two years for high risk customers. "
     "The Board shall approve the policy. Records shall be kept for five years. "
     "Rs. 10 lakh is the limit for small accounts."
 )
@@ -96,7 +96,7 @@ def test_to_claims_drops_unretrieved_citations_and_quotes_the_chunk() -> None:
     claims = to_claims(drafts, allowed)
     assert len(claims) == 1
     assert [c.chunk_id for c in claims[0].citations] == ["rbi-kyc-md-2016#0012"]
-    assert claims[0].citations[0].quote.startswith("Periodic updation")
+    assert claims[0].citations[0].quote.startswith("KYC is refreshed")
 
 
 def test_merge_claims_dedupes_and_ranks_by_question() -> None:
@@ -109,7 +109,7 @@ def test_merge_claims_dedupes_and_ranks_by_question() -> None:
 
 
 def test_verdict_thresholds_and_numbers() -> None:
-    text = "Periodic updation shall be carried out at least once in every two years (2 years)."
+    text = "Updation is done at least once in every two years (2 years)."
     assert verdict("Updation is carried out once in every two years.", text)[0] == Verdict.SUPPORTED
     partial, reason = verdict("Updation is carried out once in every 3 years.", text)
     assert partial == Verdict.PARTIAL and "3" in reason
