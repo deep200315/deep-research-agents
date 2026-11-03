@@ -12,7 +12,7 @@ data/traces/
 data/corpus/raw/
 data/corpus/text/
 data/corpus/chunks.jsonl
-results/study/*/scores.jsonl
+results/study/
 web/node_modules/
 web/dist/
 *.tsbuildinfo

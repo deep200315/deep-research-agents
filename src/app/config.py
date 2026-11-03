@@ -9,6 +9,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[2]
 
+# The owner's Azure AI Foundry deployments (see ENGINEERING.md §6).
+AzureModel = Literal["deepseek-v4-pro", "gpt-4o", "gpt-6-luna", "gpt-6.1-sol"]
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
@@ -37,7 +40,7 @@ class Settings(BaseSettings):
     search_backend: Literal["local"] = "local"
 
     # LLM access: one OpenAI-compatible client, fake by default, capped by HARD_LIMIT.
-    llm_provider: Literal["fake", "openai"] = "fake"
+    llm_provider: Literal["fake", "openai", "azure"] = "fake"
     llm_base_url: str | None = None
     llm_model: str = "fake"
     llm_api_key: SecretStr | None = None
@@ -47,6 +50,16 @@ class Settings(BaseSettings):
     # USD per 1M tokens, for cost per answer. 0 means "not priced" (fake or self-hosted).
     usd_per_m_input: Annotated[float, Field(ge=0)] = 0.0
     usd_per_m_output: Annotated[float, Field(ge=0)] = 0.0
+    # Per-model prices, (input, output) USD per 1M tokens, e.g. {"gpt-4o": [2.5, 10]}.
+    model_prices: dict[str, tuple[float, float]] = Field(default_factory=dict)
+
+    # Azure provider: keys come only from this file, as SecretStr (never read them elsewhere).
+    azure_env_file: Path = ROOT.parent / ".env.azure"
+    azure_lead: AzureModel = "gpt-4o"
+    azure_subagent: AzureModel = "gpt-4o"
+    azure_single: AzureModel = "gpt-4o"
+    azure_citation: AzureModel = "gpt-4o"
+    azure_judge: AzureModel = "deepseek-v4-pro"
 
     # Agents. The same budget applies to the single-agent and the multi-agent arm.
     min_subagents: Annotated[int, Field(ge=1, le=5)] = 3
