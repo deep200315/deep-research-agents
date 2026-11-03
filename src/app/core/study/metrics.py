@@ -107,3 +107,22 @@ def paired_bootstrap_ci(
     """95% bootstrap interval for mean(a - b), resampling pairs together."""
     diffs = [x - y for x, y in zip(a, b, strict=True)]
     return bootstrap_ci(diffs, resamples=resamples, seed=seed)
+
+
+def paired_ratio_ci(
+    a: Sequence[float], b: Sequence[float], *, resamples: int = RESAMPLES, seed: int = SEED
+) -> Interval | None:
+    """95% bootstrap interval for mean(a) / mean(b), resampling pairs together; None when a
+    resample's denominator is 0 (the ratio is undefined there)."""
+    if len(a) != len(b) or not a:
+        raise ValueError("a ratio interval needs pairs")
+    rng = random.Random(seed)
+    n = len(a)
+    ratios = []
+    for _ in range(resamples):
+        picks = rng.choices(range(n), k=n)
+        denominator = sum(b[i] for i in picks)
+        if denominator == 0:
+            return None
+        ratios.append(sum(a[i] for i in picks) / denominator)
+    return Interval(low=quantile(ratios, 0.025), high=quantile(ratios, 0.975))

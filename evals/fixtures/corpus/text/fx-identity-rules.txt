@@ -1,0 +1,4 @@
+Fictional Monetary Authority: Customer Identity Rules, 2024 (FMA/2024/11).
+Rule 1. Every member bank refreshes the identity records of high-risk customers at least once every two years.
+Rule 2. Medium-risk customers are refreshed every eight years and low-risk customers every ten years.
+Rule 3. A small account may hold at most 50,000 florins at any time.

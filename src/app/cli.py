@@ -12,6 +12,8 @@ from app.config import ROOT, get_settings
 from app.core.backfill import backfill_smoke, backfill_study
 from app.core.corpus.ingest import ingest, rechunk
 from app.core.corpus.store import CorpusStore
+from app.core.evals.gate import Thresholds, gate
+from app.core.evals.scorecard import table as scorecard_table
 from app.core.llm.azure import AzureConfigError
 from app.core.llm.budget import BudgetExceededError, CallBudget, ProviderStoppedError
 from app.core.llm.models import ModelFactory, Role
@@ -217,6 +219,33 @@ def backfill_study_cmd(
     """Log a fake study run from its results files and the trace file (no model is called)."""
     settings = get_settings()
     typer.echo(backfill_study(settings, results_dir, settings.trace_path, ledger_calls))
+
+
+@app.command("eval-gate")
+def eval_gate(
+    thresholds: Annotated[Path, typer.Option(help="The gate's bounds.")] = ROOT
+    / "evals"
+    / "thresholds.yaml",
+    write_expected: Annotated[
+        bool, typer.Option(help="Rewrite the fixture study's expected report first.")
+    ] = False,
+) -> None:
+    """Re-score the committed studies and run the offline fixture study; fail on any bound."""
+    checks = gate(Thresholds.load(thresholds), write_expected=write_expected)
+    for check in checks:
+        typer.echo(f"{'ok  ' if check.ok else 'FAIL'} {check.name}: {check.detail}")
+    failed = sum(1 for c in checks if not c.ok)
+    typer.echo(f"eval gate: {len(checks) - failed} passed, {failed} failed")
+    if failed:
+        raise typer.Exit(1)
+
+
+@app.command("eval-scorecard")
+def eval_scorecard(
+    run_id: Annotated[str, typer.Argument()] = "3eb86321-4c31-4204-8bd2-ccfcbb97dc1f",
+) -> None:
+    """Print EVALS.md's results table, generated from a committed study."""
+    typer.echo(scorecard_table(run_id))
 
 
 @app.command("secret-scan")

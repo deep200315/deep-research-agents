@@ -1,0 +1,41 @@
+# make check on every push and pull request: format, lint, types, tests with coverage, the secret
+# scan, runlog validation of the committed results and the eval gate (EVALS.md). No model calls.
+#
+# runlog (the shared experiment-log library) is a path dependency on ../00-runlog, so both
+# repositories are checked out side by side, as on the owner's Mac. This assumes runlog is
+# published as <owner>/00-runlog; change RUNLOG_REPO if it lives elsewhere.
+name: check
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+env:
+  RUNLOG_REPO: ${{ github.repository_owner }}/00-runlog
+
+defaults:
+  run:
+    working-directory: 06-deep-research-agents
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: 06-deep-research-agents
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ env.RUNLOG_REPO }}
+          ref: v0.1.0
+          path: 00-runlog
+      # setup-uv publishes no moving major tag after v7, so pin the release.
+      - uses: astral-sh/setup-uv@v10.3.3
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "26"
+      - run: make install
+      - run: make check

@@ -13,7 +13,8 @@ what it costs.
 > the single agent on **independent** questions, **+24 points** (35% → 59%, 95% CI +3 to +44), and
 > lost on **strongly dependent** ones, **−28 points** (44% → 16%, CI −50 to −6), at **1.68×** the
 > tokens. Overall the two are level: −5 points (CI −17 to +6). Details in
-> [the study section](#100-question-study-azure-2026-11-03).
+> [the study section](#100-question-study-azure-2026-11-03); the scorecard, eval sets, threats to
+> validity and the regression gate (`make eval-gate`) are in [EVALS.md](EVALS.md).
 
 ## Architecture
 
@@ -128,7 +129,7 @@ intervals (paired for the difference). Sources: `results/study-reports/3eb86321-
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | independent | 34 | 35% [21, 50] | 59% [41, 76] | **+23.5 pts [+2.9, +44.1]** | 11 / 3 / 20 | 1.67× | 1.60× |
 | partial | 34 | 41% [24, 59] | 29% [15, 44] | −11.8 pts [−26.5, +2.9] | 2 / 6 / 26 | 1.92× | 1.62× |
-| strong | 32 | 44% [28, 62] | 16% [3, 28] | **−28.1 pts [−50.0, −6.3]** | 3 / 12 / 17 | 1.51× | 1.34× |
+| strong | 32 | 44% [28, 62] | 16% [3, 28] | **−28.1 pts [−50.0, −6.2]** | 3 / 12 / 17 | 1.51× | 1.34× |
 | all | 100 | 40% [31, 49] | 35% [26, 45] | −5.0 pts [−17, +6] | 16 / 21 / 63 | 1.68× | 1.51× |
 
 | | single | multi |
@@ -350,9 +351,10 @@ over Qdrant, OpenTelemetry): multi-agent raised answer accuracy by 24 points on 
 questions (35% → 59%, 95% CI +3 to +44) but cut it by 28 points on strongly dependent ones (44% →
 16%, CI −50 to −6), at 1.68× the tokens."
 
-Every number is from run `3eb86321-4c31-4204-8bd2-ccfcbb97dc1f` (`uv run dra study run --name full-azure`, Azure, 2026-11-03):
-accuracies, differences and intervals from `results/study-reports/3eb86321-4c31-4204-8bd2-ccfcbb97dc1f/report.json`
-(`arms`, `comparisons`), the token ratio from its `all` comparison (`token_ratio` 1.68).
+Every number traces to a row of the results table in [EVALS.md](EVALS.md) (run
+`3eb86321-4c31-4204-8bd2-ccfcbb97dc1f`, Azure, 2026-11-03): 35% → 59% and +24 points [+3, +44]
+are row A1, 44% → 16% and −28 points [−50, −6] are row A3, 1.68× the tokens is row S6. The gate
+(`make eval-gate`) re-scores those rows from the committed records.
 
 The PRD's template, "improved answer accuracy by [X]% over a single-agent baseline at [Y]x token
 cost", filled literally from the `all` comparison gives **X = −12.5%** (relative; −5 points, CI −17

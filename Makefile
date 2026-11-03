@@ -1,4 +1,4 @@
-.PHONY: install lint format typecheck test coverage secret-scan runlog-check check run web web-build corpus index ask study demo
+.PHONY: install lint format typecheck test coverage secret-scan runlog-check eval-gate check run web web-build corpus index ask study demo
 
 install:
 	uv sync --all-groups --all-extras
@@ -30,12 +30,16 @@ secret-scan:
 	uv run dra secret-scan
 	git ls-files -z | xargs -0 uv run runlog scan
 
+# The eval regression gate (EVALS.md): re-score the committed studies, run the offline fixture study
+eval-gate:
+	uv run dra eval-gate
+
 # Every committed experiment log (results/<experiment>/<run_id>/) passes runlog's guarantees
 runlog-check:
 	uv run runlog validate-all results
 
 # Everything a change must pass, from a fresh clone in a clean shell
-check: lint typecheck coverage secret-scan runlog-check
+check: lint typecheck coverage secret-scan runlog-check eval-gate
 	cd web && npm test
 
 # API on http://127.0.0.1:8006 (docs at /docs; serves the built dashboard at / too)

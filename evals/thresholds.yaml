@@ -1,0 +1,37 @@
+# The eval regression gate (ENGINEERING.md §13): `make eval-gate` fails if any check fails.
+# Each committed study is re-scored from its committed runlog records and must equal its committed
+# report; its real calls must equal its ledger delta; then the bounds below must hold. The bounds
+# are the published claims (EVALS.md), so a metric change that moves them fails loudly.
+tolerance: 1.0e-9
+scorecard_run_id: 3eb86321-4c31-4204-8bd2-ccfcbb97dc1f  # EVALS.md's results table must equal `dra eval-scorecard`
+
+committed:
+  - run_id: 3eb86321-4c31-4204-8bd2-ccfcbb97dc1f  # the 100-question study, Azure, 2026-11-03
+    bounds:
+      - {metric: comparison.independent.accuracy_delta, min: 0.20, why: "multi beats single by 20+ points on independent questions"}
+      - {metric: comparison.independent.accuracy_delta_ci.low, min: 0.0, why: "and the interval excludes zero"}
+      - {metric: comparison.strong.accuracy_delta, max: -0.25, why: "multi loses 25+ points on strongly dependent questions"}
+      - {metric: comparison.strong.accuracy_delta_ci.high, max: 0.0, why: "and the interval excludes zero"}
+      - {metric: comparison.all.accuracy_delta_ci.low, max: 0.0, why: "overall the arms are level: the interval spans zero"}
+      - {metric: comparison.all.accuracy_delta_ci.high, min: 0.0, why: "overall the arms are level: the interval spans zero"}
+      - {metric: comparison.all.token_ratio, min: 1.6, max: 1.7, why: "multi costs about 1.68x the tokens"}
+      - {metric: arm.multi.independent.accuracy, min: 0.55, why: "59% on independent questions"}
+      - {metric: arm.single.independent.accuracy, max: 0.40, why: "35% on independent questions"}
+      - {metric: arm.multi.strong.accuracy, max: 0.20, why: "16% on strongly dependent questions"}
+      - {metric: arm.single.strong.accuracy, min: 0.40, why: "44% on strongly dependent questions"}
+      - {metric: arm.single.all.citation_precision, min: 0.70, why: "76% citation precision"}
+      - {metric: arm.multi.all.citation_precision, min: 0.70, why: "74% citation precision"}
+      - {metric: arm.multi.all.citation_recall, min: 0.70, why: "72% citation recall"}
+      - {metric: arm.single.all.errors, max: 0, why: "no failed answers"}
+      - {metric: arm.multi.all.errors, max: 0, why: "no failed answers"}
+  - run_id: a8cf7b81-687b-44e1-b910-133b97b46680  # the 10-question pilot (not the study)
+    bounds: []
+
+fixture:
+  # The offline study: fake LLM on evals/fixtures (6 synthetic documents, 9 questions). Its numbers
+  # check the pipeline, not models; the report must equal this file apart from wall-clock fields.
+  expected: evals/expected/fixture_report.json
+  bounds:
+    - {metric: comparison.all.n, min: 9, why: "both arms answered all 9 fixture questions"}
+    - {metric: arm.single.all.errors, max: 0, why: "no failed answers"}
+    - {metric: arm.multi.all.errors, max: 0, why: "no failed answers"}
