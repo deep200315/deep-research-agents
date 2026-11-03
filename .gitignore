@@ -17,3 +17,5 @@ web/node_modules/
 web/dist/
 *.tsbuildinfo
 .DS_Store
+data/graph.json
+data/llm_ledger.lock
