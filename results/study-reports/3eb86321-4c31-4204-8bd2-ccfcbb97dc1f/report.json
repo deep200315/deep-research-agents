@@ -1,0 +1,558 @@
+{
+  "run_id": "3eb86321-4c31-4204-8bd2-ccfcbb97dc1f",
+  "name": "full-azure",
+  "created_at": "2026-11-03T14:27:19.797441Z",
+  "fake": false,
+  "model": "gpt-4o",
+  "judge_model": "deepseek-v4-pro",
+  "questions": 100,
+  "arms": [
+    {
+      "mode": "single",
+      "slice": "all",
+      "n": 100,
+      "accuracy": 0.4,
+      "accuracy_ci": {
+        "low": 0.31,
+        "high": 0.49
+      },
+      "fact_recall": 0.5816666666666667,
+      "citation_precision": 0.7629824561403509,
+      "citation_recall": 0.6578333333333333,
+      "tokens_mean": 49477.77,
+      "cost_usd_mean": 0.0,
+      "latency_s_mean": 20.38697903209999,
+      "latency_s_p95": 30.56302065834916,
+      "errors": 0
+    },
+    {
+      "mode": "single",
+      "slice": "independent",
+      "n": 34,
+      "accuracy": 0.35294117647058826,
+      "accuracy_ci": {
+        "low": 0.20588235294117646,
+        "high": 0.5
+      },
+      "fact_recall": 0.5583333333333333,
+      "citation_precision": 0.8005376344086022,
+      "citation_recall": 0.6970588235294117,
+      "tokens_mean": 45797.58823529412,
+      "cost_usd_mean": 0.0,
+      "latency_s_mean": 18.834780337029287,
+      "latency_s_p95": 24.007615504598647,
+      "errors": 0
+    },
+    {
+      "mode": "single",
+      "slice": "partial",
+      "n": 34,
+      "accuracy": 0.4117647058823529,
+      "accuracy_ci": {
+        "low": 0.23529411764705882,
+        "high": 0.5882352941176471
+      },
+      "fact_recall": 0.5892156862745098,
+      "citation_precision": 0.6661616161616162,
+      "citation_recall": 0.6715686274509803,
+      "tokens_mean": 44220.32352941176,
+      "cost_usd_mean": 0.0,
+      "latency_s_mean": 19.586460915441155,
+      "latency_s_p95": 24.14916803310225,
+      "errors": 0
+    },
+    {
+      "mode": "single",
+      "slice": "strong",
+      "n": 32,
+      "accuracy": 0.4375,
+      "accuracy_ci": {
+        "low": 0.28125,
+        "high": 0.625
+      },
+      "fact_recall": 0.5984375,
+      "citation_precision": 0.828494623655914,
+      "citation_recall": 0.6015625,
+      "tokens_mean": 58974.0,
+      "cost_usd_mean": 0.0,
+      "latency_s_mean": 22.88674064456262,
+      "latency_s_p95": 32.676576800300246,
+      "errors": 0
+    },
+    {
+      "mode": "multi",
+      "slice": "all",
+      "n": 100,
+      "accuracy": 0.35,
+      "accuracy_ci": {
+        "low": 0.26,
+        "high": 0.45
+      },
+      "fact_recall": 0.5861666666666667,
+      "citation_precision": 0.7428328474246841,
+      "citation_recall": 0.7170000000000001,
+      "tokens_mean": 83325.08,
+      "cost_usd_mean": 0.0,
+      "latency_s_mean": 30.80287251248008,
+      "latency_s_p95": 44.34211607085053,
+      "errors": 0
+    },
+    {
+      "mode": "multi",
+      "slice": "independent",
+      "n": 34,
+      "accuracy": 0.5882352941176471,
+      "accuracy_ci": {
+        "low": 0.4117647058823529,
+        "high": 0.7647058823529411
+      },
+      "fact_recall": 0.7102941176470587,
+      "citation_precision": 0.79796918767507,
+      "citation_recall": 0.8558823529411765,
+      "tokens_mean": 76343.73529411765,
+      "cost_usd_mean": 0.0,
+      "latency_s_mean": 30.139369867676365,
+      "latency_s_p95": 44.30328880845,
+      "errors": 0
+    },
+    {
+      "mode": "multi",
+      "slice": "partial",
+      "n": 34,
+      "accuracy": 0.29411764705882354,
+      "accuracy_ci": {
+        "low": 0.14705882352941177,
+        "high": 0.4411764705882353
+      },
+      "fact_recall": 0.5602941176470588,
+      "citation_precision": 0.6883053221288515,
+      "citation_recall": 0.6990196078431372,
+      "tokens_mean": 85045.41176470589,
+      "cost_usd_mean": 0.0,
+      "latency_s_mean": 31.66245111029425,
+      "latency_s_p95": 45.21538792060027,
+      "errors": 0
+    },
+    {
+      "mode": "multi",
+      "slice": "strong",
+      "n": 32,
+      "accuracy": 0.15625,
+      "accuracy_ci": {
+        "low": 0.03125,
+        "high": 0.28125
+      },
+      "fact_recall": 0.4817708333333333,
+      "citation_precision": 0.7421428571428571,
+      "citation_recall": 0.5885416666666666,
+      "tokens_mean": 88914.90625,
+      "cost_usd_mean": 0.0,
+      "latency_s_mean": 30.594541812406476,
+      "latency_s_p95": 39.49343437895077,
+      "errors": 0
+    }
+  ],
+  "comparisons": [
+    {
+      "slice": "all",
+      "n": 100,
+      "multi_wins": 16,
+      "single_wins": 21,
+      "ties": 63,
+      "accuracy_delta": -0.050000000000000044,
+      "accuracy_delta_ci": {
+        "low": -0.17,
+        "high": 0.06
+      },
+      "relative_accuracy_change": -0.1250000000000001,
+      "token_ratio": 1.684091259569702,
+      "cost_ratio": null,
+      "latency_ratio": 1.5109091182160883
+    },
+    {
+      "slice": "independent",
+      "n": 34,
+      "multi_wins": 11,
+      "single_wins": 3,
+      "ties": 20,
+      "accuracy_delta": 0.23529411764705882,
+      "accuracy_delta_ci": {
+        "low": 0.029411764705882353,
+        "high": 0.4411764705882353
+      },
+      "relative_accuracy_change": 0.6666666666666666,
+      "token_ratio": 1.6669815646598396,
+      "cost_ratio": null,
+      "latency_ratio": 1.6001975774796902
+    },
+    {
+      "slice": "partial",
+      "n": 34,
+      "multi_wins": 2,
+      "single_wins": 6,
+      "ties": 26,
+      "accuracy_delta": -0.11764705882352938,
+      "accuracy_delta_ci": {
+        "low": -0.2647058823529412,
+        "high": 0.029411764705882353
+      },
+      "relative_accuracy_change": -0.28571428571428564,
+      "token_ratio": 1.9232200259263277,
+      "cost_ratio": null,
+      "latency_ratio": 1.616547841235212
+    },
+    {
+      "slice": "strong",
+      "n": 32,
+      "multi_wins": 3,
+      "single_wins": 12,
+      "ties": 17,
+      "accuracy_delta": -0.28125,
+      "accuracy_delta_ci": {
+        "low": -0.5,
+        "high": -0.0625
+      },
+      "relative_accuracy_change": -0.6428571428571429,
+      "token_ratio": 1.5076967180452403,
+      "cost_ratio": null,
+      "latency_ratio": 1.3367802033303093
+    }
+  ],
+  "multi_wins": [
+    {
+      "question_id": "q017",
+      "dependency": "independent",
+      "question": "Under the RBI's KYC Directions for commercial banks, what ownership or entitlement thresholds identify the beneficial owner of a company, a partnership firm and an unincorporated association, and who is treated as the beneficial owner if no natural person meets these tests?",
+      "single": "partial",
+      "multi": "correct",
+      "single_tokens": 37142,
+      "multi_tokens": 73704
+    },
+    {
+      "question_id": "q021",
+      "dependency": "independent",
+      "question": "Under the RBI's credit card directions for commercial banks, what time limits and consequences apply to (a) a card the customer has not activated, (b) a customer's request to close a card, and (c) a card that has not been used for over a year?",
+      "single": "incorrect",
+      "multi": "correct",
+      "single_tokens": 49855,
+      "multi_tokens": 93435
+    },
+    {
+      "question_id": "q033",
+      "dependency": "strong",
+      "question": "In February 2026 the RBI said it would dispense with prior approval for opening branches by certain NBFCs that lend against gold. Which NBFCs needed that prior approval until then, and when were the draft and the final amendment directions on this subject issued?",
+      "single": "partial",
+      "multi": "correct",
+      "single_tokens": 122985,
+      "multi_tokens": 69973
+    },
+    {
+      "question_id": "q055",
+      "dependency": "independent",
+      "question": "Under SEBI's Core Settlement Guarantee Fund norms for clearing corporations, what minimum shares of the Minimum Required Corpus must the clearing corporation and the stock exchange contribute, by which day of each month is the next month's MRC determined, and how much of the clearing corporation's own resources comes ahead of the Core SGF in the default waterfall?",
+      "single": "partial",
+      "multi": "correct",
+      "single_tokens": 39362,
+      "multi_tokens": 86405
+    },
+    {
+      "question_id": "q063",
+      "dependency": "independent",
+      "question": "Under the current LODR Regulations, when is a related party transaction 'material' for a listed entity with annual consolidated turnover up to ₹20,000 crore, what is the cap for the largest entities, what threshold applies to entities listed on an SME exchange, and what separate threshold applies to brand usage or royalty payments?",
+      "single": "partial",
+      "multi": "correct",
+      "single_tokens": 42783,
+      "multi_tokens": 85698
+    },
+    {
+      "question_id": "q067",
+      "dependency": "partial",
+      "question": "For high value debt listed entities, until what date could the corporate governance provisions of Regulations 15 to 27 be followed on a 'comply or explain' basis, what date did it replace, how long does an entity that crosses the threshold during the year get to comply, and when do the provisions stop applying?",
+      "single": "incorrect",
+      "multi": "correct",
+      "single_tokens": 47424,
+      "multi_tokens": 89959
+    },
+    {
+      "question_id": "q072",
+      "dependency": "strong",
+      "question": "The 2025 circular for government-securities-only FPIs changed the FPI master circular's provisions on continuing registration, and a 2026 circular rewrote those provisions again. Under the latest version, what registration block applies to regular FPIs and to SWAGAT-FI FPIs, how early must continuance fees be paid, and what happened to the requirement to report changes or give a no-change declaration?",
+      "single": "partial",
+      "multi": "correct",
+      "single_tokens": 31175,
+      "multi_tokens": 91269
+    },
+    {
+      "question_id": "q073",
+      "dependency": "partial",
+      "question": "What did the FPI master circular originally allow an ODI-issuing FPI regarding hedging ODIs with derivative positions on Indian exchanges, how did the December 2024 circular change this, and how long were issuers given to bring outstanding ODIs hedged with derivatives into line?",
+      "single": "incorrect",
+      "multi": "correct",
+      "single_tokens": 21833,
+      "multi_tokens": 73711
+    },
+    {
+      "question_id": "q077",
+      "dependency": "independent",
+      "question": "According to SEBI's 2025-26 annual report, how many FPIs were registered at end-March 2026 compared with a year earlier, what were net FPI flows in 2025-26 and in 2024-25, and what was the value of ODI investments at end-March 2026?",
+      "single": "incorrect",
+      "multi": "correct",
+      "single_tokens": 39962,
+      "multi_tokens": 69014
+    },
+    {
+      "question_id": "q082",
+      "dependency": "independent",
+      "question": "Under the 2026 Life Cycle Fund framework for mutual funds, what tenures may such funds have, how many may a mutual fund keep open for subscription at once, what exit loads apply in the early years, and what equity range applies to a 30-year fund while 15 to 30 years remain to maturity?",
+      "single": "partial",
+      "multi": "correct",
+      "single_tokens": 48394,
+      "multi_tokens": 95429
+    },
+    {
+      "question_id": "q089",
+      "dependency": "independent",
+      "question": "Under SEBI's Project Jagrook circular, what must stock brokers display on their websites and on their trading apps between October 5 and October 31, 2026, what applies from November 1, 2026, and what must stock exchanges and depositories do with the messages?",
+      "single": "incorrect",
+      "multi": "correct",
+      "single_tokens": 37941,
+      "multi_tokens": 36518
+    },
+    {
+      "question_id": "q090",
+      "dependency": "independent",
+      "question": "Under SEBI's framework on technical glitches in stock brokers' electronic trading systems, how long must a disruption last to count as a technical glitch, how quickly must brokers inform the exchanges and submit the root cause analysis, what installed capacity is required relative to peak load, and how far apart must the primary data centre and DR site be if they cannot be in different seismic zones?",
+      "single": "partial",
+      "multi": "correct",
+      "single_tokens": 30879,
+      "multi_tokens": 55153
+    },
+    {
+      "question_id": "q091",
+      "dependency": "independent",
+      "question": "When a trading member settles a client's running account of funds, how much margin liability may it retain, after how many days without trades must a client's entire credit balance be returned, within how many working days must the retention statement go out, and within what time must the client raise any dispute?",
+      "single": "partial",
+      "multi": "correct",
+      "single_tokens": 33464,
+      "multi_tokens": 48346
+    },
+    {
+      "question_id": "q093",
+      "dependency": "strong",
+      "question": "The stock broker master circular made pay-out of securities directly to clients' demat accounts mandatory. Under which circular, which later circular changed the T+1 activity schedule as a consequence, and what was the change in pay-out timing and its effect for clients?",
+      "single": "incorrect",
+      "multi": "correct",
+      "single_tokens": 129138,
+      "multi_tokens": 42671
+    },
+    {
+      "question_id": "q094",
+      "dependency": "independent",
+      "question": "What trading facility must Qualified Stock Brokers offer their clients in addition to the usual mode, which circular is cited for it, and what features must a 3-in-1 trading account have?",
+      "single": "partial",
+      "multi": "correct",
+      "single_tokens": 45149,
+      "multi_tokens": 54664
+    },
+    {
+      "question_id": "q099",
+      "dependency": "independent",
+      "question": "According to SEBI's 2025-26 annual report, how much was mobilised through India's primary market in 2025-26 and how did that compare with the prior year, how much did public equity fundraising reach, where did India rank globally on IPOs, and how was the minimum investment for large value AIF funds changed?",
+      "single": "partial",
+      "multi": "correct",
+      "single_tokens": 32637,
+      "multi_tokens": 50035
+    }
+  ],
+  "multi_losses": [
+    {
+      "question_id": "q001",
+      "dependency": "strong",
+      "question": "The easing cycle the RBI's Monetary Policy Committee began in February 2025 eventually ended with a rate hike. At which MPC meeting (number and dates) did that first hike happen and to what level was the repo rate raised, what was the repo rate just before it, and at which earlier meeting had the repo rate been set to that pre-hike level?",
+      "single": "correct",
+      "multi": "incorrect",
+      "single_tokens": 38333,
+      "multi_tokens": 99493
+    },
+    {
+      "question_id": "q008",
+      "dependency": "strong",
+      "question": "At the MPC meeting where real GDP growth for Q2:2025-26 was first reported, what was that growth figure and what did the MPC decide on the repo rate? What marginal standing facility (MSF) rate resulted, and at which later meeting, and to what level, was the MSF rate next changed?",
+      "single": "correct",
+      "multi": "incorrect",
+      "single_tokens": 23451,
+      "multi_tokens": 84573
+    },
+    {
+      "question_id": "q010",
+      "dependency": "strong",
+      "question": "The RBI's October 2025 Statement on Developmental and Regulatory Policies proposed withdrawing an earlier framework meant to address banking-system concentration risk from exposures to large corporate borrowers. Which framework was it and when was it introduced, when was it actually withdrawn and from what effective date, and what are banks now required to do instead?",
+      "single": "correct",
+      "multi": "partial",
+      "single_tokens": 25450,
+      "multi_tokens": 69802
+    },
+    {
+      "question_id": "q013",
+      "dependency": "strong",
+      "question": "Under the RBI's KYC Directions for commercial banks as updated in 2026, which additional category of non-resident customer was most recently brought under the facility allowing original certified copies to be certified by overseas authorities? Which amendment did this and on what date, and do the KYC Directions for NBFCs extend the same facility to that category?",
+      "single": "correct",
+      "multi": "incorrect",
+      "single_tokens": 28564,
+      "multi_tokens": 110419
+    },
+    {
+      "question_id": "q019",
+      "dependency": "partial",
+      "question": "For a low-risk individual customer whose periodic KYC update is overdue, until when must a commercial bank keep allowing all transactions? Which 2025 amendment to the KYC Master Direction first introduced this relief, and on what date? Separately, how many advance intimations and post-due reminders must a bank send under its current KYC Directions?",
+      "single": "correct",
+      "multi": "incorrect",
+      "single_tokens": 36507,
+      "multi_tokens": 77049
+    },
+    {
+      "question_id": "q020",
+      "dependency": "partial",
+      "question": "The RBI's 2025 Digital Lending Directions carve out credit card EMI programmes by pointing to a specific paragraph of another Master Direction. Which paragraph and Master Direction is that, what does that paragraph require of card issuers when converting card transactions into EMIs, and from when has that Master Direction been in effect? Are EMI programmes on debit cards carved out in the same way?",
+      "single": "correct",
+      "multi": "incorrect",
+      "single_tokens": 49779,
+      "multi_tokens": 68716
+    },
+    {
+      "question_id": "q022",
+      "dependency": "partial",
+      "question": "Under the RBI's credit and debit card directions for commercial banks as updated in October 2026, who may approve a bank's policy on issuance and conduct of credit cards, and which amendment brought in that wording and from what date? Is the approval requirement the same under the RBI's credit card directions for NBFCs?",
+      "single": "correct",
+      "multi": "incorrect",
+      "single_tokens": 38309,
+      "multi_tokens": 108668
+    },
+    {
+      "question_id": "q023",
+      "dependency": "strong",
+      "question": "The March 2024 amendment to the RBI's credit and debit card Master Direction added a rule on how debits to a credit card account must be authorised. What does that rule require, which RBI directions now set out the authentication framework for domestic digital payments (with date), and what minimum authentication requirements and compliance deadline do those directions impose?",
+      "single": "correct",
+      "multi": "partial",
+      "single_tokens": 56496,
+      "multi_tokens": 93433
+    },
+    {
+      "question_id": "q027",
+      "dependency": "strong",
+      "question": "In February 2026 the RBI proposed exempting certain NBFCs from the requirement to register with it. Which NBFCs and up to what asset size did the proposal cover, when were the draft and the final directions issued, from what date did the exemption take effect, and by when must existing eligible NBFCs apply for deregistration?",
+      "single": "correct",
+      "multi": "incorrect",
+      "single_tokens": 58392,
+      "multi_tokens": 75868
+    },
+    {
+      "question_id": "q028",
+      "dependency": "strong",
+      "question": "The RBI's NBFC Credit Facilities Directions, as updated in 2026, exclude one category of NBFC from their applicability through a substituted clause. Which category is excluded, which amendment made that substitution and from when, and under the NBFC registration and scale-based regulation directions, in which layer does that category always sit and what minimum net owned fund must it hold?",
+      "single": "correct",
+      "multi": "incorrect",
+      "single_tokens": 40406,
+      "multi_tokens": 111955
+    },
+    {
+      "question_id": "q030",
+      "dependency": "independent",
+      "question": "Under the RBI's NBFC registration and scale-based regulation directions, what minimum net owned fund applies to (a) NBFC-ICCs, MFIs and Factors, (b) P2P lending platforms, account aggregators and Type I NBFCs, and (c) infrastructure finance companies and IDF-NBFCs, and by when must existing NBFC-ICCs reach the full requirement?",
+      "single": "correct",
+      "multi": "partial",
+      "single_tokens": 44461,
+      "multi_tokens": 115637
+    },
+    {
+      "question_id": "q034",
+      "dependency": "strong",
+      "question": "Trace the origin of the RBI's 2022 digital lending rules: when was the working group behind them constituted, on what date did the RBI announce which of its recommendations it would implement, what is the date of the follow-up circular with the detailed guidelines, and by when did lenders have to bring digital loans sanctioned before that circular into compliance?",
+      "single": "correct",
+      "multi": "partial",
+      "single_tokens": 94592,
+      "multi_tokens": 87465
+    },
+    {
+      "question_id": "q035",
+      "dependency": "strong",
+      "question": "When the RBI implemented the digital lending working group's recommendations in 2022, it kept the recommendation on first loss default guarantees under examination. When did the RBI eventually permit such arrangements, what cap did it put on the guarantee cover and within what overdue period must it be invoked, and how did the 2025 Digital Lending Directions refine the base on which the cap is computed?",
+      "single": "correct",
+      "multi": "incorrect",
+      "single_tokens": 34424,
+      "multi_tokens": 109471
+    },
+    {
+      "question_id": "q044",
+      "dependency": "partial",
+      "question": "Which category of payment aggregator did the RBI bring under regulation for the first time through its September 2025 consolidated Master Direction? By when did entities doing only that business have to apply for authorisation, and what happens if they did not? Separately, what is the maximum value per transaction for cross-border payment aggregator transactions?",
+      "single": "correct",
+      "multi": "incorrect",
+      "single_tokens": 64182,
+      "multi_tokens": 95897
+    },
+    {
+      "question_id": "q045",
+      "dependency": "independent",
+      "question": "Under the RBI's PPI Master Direction, what is the maximum outstanding amount in a full-KYC PPI, what monthly funds-transfer limits apply to pre-registered beneficiaries versus other transfers, and what cash-withdrawal limits apply to full-KYC PPIs issued by non-banks?",
+      "single": "correct",
+      "multi": "incorrect",
+      "single_tokens": 54456,
+      "multi_tokens": 95173
+    },
+    {
+      "question_id": "q057",
+      "dependency": "strong",
+      "question": "SEBI's October 2024 circular that changed the T+1 securities pay-out time said it also revised a paragraph of an earlier master circular for stock exchanges and clearing corporations. What was that master circular's date, which master circular later superseded it, and up to what date does the newer one consolidate circulars?",
+      "single": "correct",
+      "multi": "partial",
+      "single_tokens": 14600,
+      "multi_tokens": 104293
+    },
+    {
+      "question_id": "q071",
+      "dependency": "strong",
+      "question": "The September 2025 circular for government-securities-only FPIs set their KYC review periodicity by amending a paragraph of the FPI master circular. A later circular replaced that paragraph's periodicity table. Under the replacement, how often are Category I FPIs from non-high-risk jurisdictions and Category II FPIs from high-risk jurisdictions reviewed, from when does it apply, and what periodicities apply to GS-FPIs and SWAGAT-FI FPIs?",
+      "single": "correct",
+      "multi": "incorrect",
+      "single_tokens": 52509,
+      "multi_tokens": 75273
+    },
+    {
+      "question_id": "q080",
+      "dependency": "partial",
+      "question": "Under SEBI's 2017 scheme categorisation, could a mutual fund run both a Value Fund and a Contra Fund? What does the 2026 categorisation allow instead, subject to what condition and minimum equity allocation, and how often and on what basis is that condition measured?",
+      "single": "correct",
+      "multi": "incorrect",
+      "single_tokens": 52317,
+      "multi_tokens": 70315
+    },
+    {
+      "question_id": "q086",
+      "dependency": "partial",
+      "question": "SEBI's 2025-26 annual report describes a product introduced by a February 2025 circular to bridge mutual funds and portfolio management services. What is it, what minimum investment applies per investor, and what track record must a mutual fund have to launch one under the sound-track-record route?",
+      "single": "correct",
+      "multi": "incorrect",
+      "single_tokens": 33341,
+      "multi_tokens": 95572
+    },
+    {
+      "question_id": "q087",
+      "dependency": "independent",
+      "question": "Under the 2026 mutual fund master circular, what are the rules on entry load and on where exit load goes, on which units can exit load not be charged, and what cap on exit load did SEBI's 2025-26 annual report announce?",
+      "single": "correct",
+      "multi": "incorrect",
+      "single_tokens": 63502,
+      "multi_tokens": 102780
+    },
+    {
+      "question_id": "q098",
+      "dependency": "strong",
+      "question": "SEBI's 2025-26 annual report highlights that one listed instrument was reclassified as equity-related for investments by mutual funds and SIFs. Which instrument was it, how does the 2026 mutual fund master circular build it into the large, mid and small cap classification, how is market capitalisation averaged for that list and under which circular, and how often does AMFI prepare a supplementary list for new listings?",
+      "single": "correct",
+      "multi": "partial",
+      "single_tokens": 59461,
+      "multi_tokens": 86693
+    }
+  ]
+}

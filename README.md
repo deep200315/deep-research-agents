@@ -8,11 +8,12 @@ budget and the same citation check. Both answer the same 100 questions, labelled
 subtasks depend on each other, and the report shows where multi-agent wins, where it loses, and
 what it costs.
 
-> **Status.** Everything runs on this Mac with a deterministic fake LLM. A 10-question pilot on
-> the owner's Azure endpoints has run (326 real calls, below); it is a pilot, not the study, and its
-> intervals are far too wide to support a claim either way. The 100-question study has **not been
-> run yet**: it needs the owner's agreed call count. Fake-run numbers test the pipeline only, and
-> nothing here fills the résumé bullet yet.
+> **Result.** On the 100-question study (Azure gpt-4o for every research role, DeepSeek-V4-Pro as
+> judge, the same 40-request budget per answer for both arms), the orchestrator-worker system beat
+> the single agent on **independent** questions, **+24 points** (35% → 59%, 95% CI +3 to +44), and
+> lost on **strongly dependent** ones, **−28 points** (44% → 16%, CI −50 to −6), at **1.68×** the
+> tokens. Overall the two are level: −5 points (CI −17 to +6). Details in
+> [the study section](#100-question-study-azure-2026-11-03).
 
 ## Architecture
 
@@ -81,9 +82,12 @@ state reducers without making the parallel step any simpler.
 ### Questions and metrics
 
 100 questions (`data/study/questions/part1.jsonl` RBI, `part2.jsonl` SEBI), each with a gold
-decomposition, a gold answer, atomic gold facts with spelling variants, and verbatim source
-passages. `uv run dra study check` verifies every passage is in its document's text and every fact
-is in its gold answer. Dependency labels:
+decomposition, a gold answer, atomic gold facts with spelling variants, and its source passages.
+SEBI passages are quoted. RBI passages are located instead of quoted (RBI's terms forbid copies): a
+short paraphrase, the section, the URL, and the passage's offsets in the document's whitespace-
+normalised text with a sha256, from which the words are recovered from the local corpus before a
+study runs. `uv run dra study check` resolves and verifies every passage and checks every fact is
+in its gold answer. Dependency labels:
 
 - **independent**: the sub-questions can all run at once (breadth).
 - **partial**: at least one sub-question needs another's answer first.
@@ -105,11 +109,66 @@ all questions and per dependency level, plus the lists of questions where multi-
 | Pipeline check, fake LLM | 200 answers (100 questions × 2 arms) scored and reported in 46 s on this Mac, 0 errors; a fresh clone produces the identical report | `uv run dra study run --name fake-full` |
 | Azure endpoints | 2 real calls, both HTTP 200: gpt-4o (lead) and DeepSeek-V4-Pro (judge) | `DRA_LLM_PROVIDER=azure DRA_HARD_LIMIT=1 uv run dra smoke --role lead` |
 | 10-question pilot, Azure | 326 real calls, all HTTP 200; `runlog validate` ok; results below | `results/single-vs-multi/a8cf7b81-687b-44e1-b910-133b97b46680/`, `results/study-reports/a8cf7b81-687b-44e1-b910-133b97b46680/` |
-| 100-question study, real model | not run: needs the owner's agreed call count | see "Real models" below |
+| 100-question study, Azure | 3,643 real calls, all HTTP 200; real calls = ledger delta; `runlog validate` ok; results below | `results/single-vs-multi/3eb86321-4c31-4204-8bd2-ccfcbb97dc1f/`, `results/study-reports/3eb86321-4c31-4204-8bd2-ccfcbb97dc1f/` |
 
 The fake LLM picks sentences by word overlap and the fake judge counts gold facts, so its
 accuracy, token and latency figures say nothing about multi- versus single-agent research; they are
 deliberately left out of this README.
+
+### 100-question study (Azure, 2026-11-03)
+
+Run `3eb86321-4c31-4204-8bd2-ccfcbb97dc1f` (23 minutes): all 100 questions, both arms, gpt-4o for the lead, subagents, single
+agent and citation checker, DeepSeek-V4-Pro as judge, the default budget of 40 requests per answer
+for both arms, 4 answers at a time, at most 8 real requests in flight per deployment, payloads
+logged. Accuracy is the share of answers the judge marked correct; intervals are 95% bootstrap
+intervals (paired for the difference). Sources: `results/study-reports/3eb86321-4c31-4204-8bd2-ccfcbb97dc1f/report.json` and
+`results/single-vs-multi/3eb86321-4c31-4204-8bd2-ccfcbb97dc1f/summary.json`.
+
+| questions | n | single | multi | multi − single | multi won / single won / tie | tokens multi ÷ single | latency multi ÷ single |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| independent | 34 | 35% [21, 50] | 59% [41, 76] | **+23.5 pts [+2.9, +44.1]** | 11 / 3 / 20 | 1.67× | 1.60× |
+| partial | 34 | 41% [24, 59] | 29% [15, 44] | −11.8 pts [−26.5, +2.9] | 2 / 6 / 26 | 1.92× | 1.62× |
+| strong | 32 | 44% [28, 62] | 16% [3, 28] | **−28.1 pts [−50.0, −6.3]** | 3 / 12 / 17 | 1.51× | 1.34× |
+| all | 100 | 40% [31, 49] | 35% [26, 45] | −5.0 pts [−17, +6] | 16 / 21 / 63 | 1.68× | 1.51× |
+
+| | single | multi |
+| --- | --- | --- |
+| fact recall | 58% | 59% |
+| citation precision / recall | 76% / 66% | 74% / 72% |
+| claims the citation agent marked supported | 82% | 90% |
+| real calls | 1,308 (agent 1,118, citation 95, judge 95) | 2,335 (lead 265, subagents 1,874, citation 98, judge 98) |
+| tokens in / cached / out / reasoning | 4,935,672 / 2,497,152 / 97,614 / 0 | 8,174,576 / 3,257,856 / 248,348 / 0 |
+| tokens per answer, research only (mean) | 49,478 | 83,325 |
+| answer latency p50 / p95 | 19.5 s / 30.6 s | 31.3 s / 44.3 s |
+| call latency p50 / p95 | 1.32 s / 3.14 s | 2.11 s / 4.67 s |
+| answers that hit the request budget | 1 / 100 | 69 / 100 |
+| cost | unpriced | unpriced |
+
+Calls: ledger 328 → 3,971, so 3,643 real calls, equal to the run's real call records; all HTTP
+200, no errors, no 429s, every judge reply parsed. Answers with no kept claims were not judged
+(5 single, 2 multi), hence fewer judge calls than answers.
+
+**Where multi-agent wins and loses.** It wins on breadth questions, whose parts can be researched
+at once, and loses on chains, with partial dependence in between. The lead did run a second,
+informed round on most chain questions (24 of 32 strong, 24 of 34 partial, 17 of 34 independent;
+from the plans in the run's local `results/study/<run>/answers.jsonl`), so the loss is not a missing second round. A likely reason, not
+measured separately: a chain split across subagents loses the intermediate answers that the single
+agent keeps in one context, and little budget is left for the later steps (next point).
+
+**Read with care.**
+- The multi arm used up its 40-request budget on 69 of 100 answers (the single agent on 1), so at
+  equal budget the orchestration is budget-bound; a larger budget for both arms may change the
+  partial and strong results.
+- One model family answers (gpt-4o) and one model judges (DeepSeek-V4-Pro); the judge was not
+  calibrated against human grades. Fact recall, a model-free check, moves with the judge: equal
+  overall, higher for multi on independent questions, lower on strong.
+- 32–34 questions per dependency level: the independent and strong differences exclude zero, the
+  partial and overall ones do not.
+- The run read the question files as they were before RBI passages were located
+  (`part1.verbatim.jsonl`, sha256 `c0aa3896…`, kept local; the manifest's dataset hash covers it
+  with `part2.jsonl`); the committed `part1.jsonl` resolves to the same passages, word for word.
+- Committed exports drop question, gold and answer text (RBI's terms); the full record is in
+  `runs/` locally.
 
 ### 10-question pilot (not the study)
 
@@ -277,11 +336,18 @@ retrieval → fake agents → SQLite → SSE) through FastAPI. The Neo4j adapter
 
 ## Résumé bullet
 
-"Improved answer accuracy by [X]% over a single-agent baseline at [Y]x token cost with an
-orchestrator-worker deep-research system over RBI/SEBI documents (PydanticAI, parallel subagents, a
-citation-checking agent, Graph RAG over Qdrant, OpenTelemetry), and published a 100-question study
-of when multi-agent helps, split by subtask dependency."
+"Ran a 100-question single- vs multi-agent study on an orchestrator-worker deep-research system
+over RBI/SEBI documents (PydanticAI, 3–5 parallel subagents, a citation-checking agent, Graph RAG
+over Qdrant, OpenTelemetry): multi-agent raised answer accuracy by 24 points on independent
+questions (35% → 59%, 95% CI +3 to +44) but cut it by 28 points on strongly dependent ones (44% →
+16%, CI −50 to −6), at 1.68× the tokens."
 
-- **[X]**: `relative_accuracy_change` of the `all` comparison in `report.json` of a real-model study
-  run (`uv run dra study run` with a real provider; not run yet).
-- **[Y]**: `token_ratio` (multi ÷ single mean total tokens) from the same comparison.
+Every number is from run `3eb86321-4c31-4204-8bd2-ccfcbb97dc1f` (`uv run dra study run --name full-azure`, Azure, 2026-11-03):
+accuracies, differences and intervals from `results/study-reports/3eb86321-4c31-4204-8bd2-ccfcbb97dc1f/report.json`
+(`arms`, `comparisons`), the token ratio from its `all` comparison (`token_ratio` 1.68).
+
+The PRD's template, "improved answer accuracy by [X]% over a single-agent baseline at [Y]x token
+cost", filled literally from the `all` comparison gives **X = −12.5%** (relative; −5 points, CI −17
+to +6) and **Y = 1.68**: overall the multi-agent system did not improve accuracy, so the bullet
+above states the measured split instead. By dependency, the relative change is +66.7%
+(independent), −28.6% (partial) and −64.3% (strong).
