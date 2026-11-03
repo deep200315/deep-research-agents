@@ -5,6 +5,7 @@ description = "Orchestrator-worker deep-research agents over Indian finance and 
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
 dependencies = [
+    "runlog",
     "beautifulsoup4>=4.15.0",
     "fastapi>=0.162.0",
     "httpx>=0.28.1",
@@ -36,6 +37,9 @@ langfuse = [
 [build-system]
 requires = ["hatchling>=1.25"]
 build-backend = "hatchling.build"
+
+[tool.uv.sources]
+runlog = { path = "../00-runlog", editable = true }
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/app"]

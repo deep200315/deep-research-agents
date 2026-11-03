@@ -70,6 +70,9 @@ class Settings(BaseSettings):
     budget_tokens: Annotated[int, Field(gt=0)] = 150_000
     citation_check: bool = True
 
+    # Experiment logs (runlog, ENGINEERING.md §11) go to `runs_dir`, next to the data dir.
+    log_payloads: bool = False
+
     # Tracing: spans always go to a local JSONL file; Langfuse only when both keys are set.
     langfuse_host: str = "https://cloud.langfuse.com"
     langfuse_public_key: str | None = None
@@ -89,6 +92,12 @@ class Settings(BaseSettings):
     @property
     def corpus_dir(self) -> Path:
         return self.data_dir / "corpus"
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def runs_dir(self) -> Path:
+        """runlog's full raw record per run (git-ignored): `<project>/runs` by default."""
+        return self.data_dir.parent / "runs"
 
     @computed_field  # type: ignore[prop-decorator]
     @property

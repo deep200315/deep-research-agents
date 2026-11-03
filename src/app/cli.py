@@ -6,14 +6,16 @@ from typing import Annotated
 
 import typer
 import uvicorn
+from runlog import Tokens
 
 from app.config import ROOT, get_settings
+from app.core.backfill import backfill_smoke, backfill_study
 from app.core.corpus.ingest import ingest, rechunk
 from app.core.corpus.store import CorpusStore
 from app.core.llm.azure import AzureConfigError
 from app.core.llm.budget import BudgetExceededError, CallBudget, ProviderStoppedError
 from app.core.llm.models import ModelFactory, Role
-from app.core.llm.smoke import smoke
+from app.core.llm.smoke import logged_smoke
 from app.core.retrieval.index import build_indexes
 from app.core.run_store import RunStore
 from app.core.secret_scan import env_secrets, files_to_scan, scan
@@ -164,7 +166,7 @@ def smoke_cmd(
     """Spend exactly one real call to check the endpoint (needs DRA_HARD_LIMIT above calls used)."""
     settings = get_settings()
     models = ModelFactory(settings, CallBudget(settings.hard_limit, settings.ledger_path))
-    typer.echo(asyncio.run(smoke(models, role)).model_dump_json(indent=2))
+    typer.echo(asyncio.run(logged_smoke(models, role)).model_dump_json(indent=2))
 
 
 @study_app.command("import")
@@ -173,6 +175,48 @@ def study_import(run_dir: Path) -> None:
     settings = get_settings()
     run_id = import_study(RunStore(Database(settings.database_url)), run_dir)
     typer.echo(f"imported study {run_id}")
+
+
+backfill_app = typer.Typer(no_args_is_help=True, help="Backfill runs made before runlog.")
+app.add_typer(backfill_app, name="backfill")
+
+
+def _tokens(spec: str) -> tuple[str, Tokens]:
+    role, counts = spec.split("=")
+    given, produced = counts.split("/")
+    return role, Tokens(input=int(given), output=int(produced))
+
+
+@backfill_app.command("smoke")
+def backfill_smoke_cmd(
+    tokens: Annotated[list[str], typer.Option(help="role=input/output, as `dra smoke` printed")],
+    reply: Annotated[list[str], typer.Option(help="role=reply, as `dra smoke` printed")],
+) -> None:
+    """Log the smoke calls on the ledger as a runlog run (no model is called)."""
+    settings = get_settings()
+    ledger = CallBudget(settings.hard_limit, settings.ledger_path).ledger()
+    models = ModelFactory(
+        settings.model_copy(update={"llm_provider": "azure"}), CallBudget(0, settings.ledger_path)
+    )
+    roles = {e.purpose for e in ledger.entries}
+    run_dir = backfill_smoke(
+        settings,
+        ledger,
+        deployments={r: models.endpoint(Role(r)).deployment for r in roles},
+        tokens=dict(_tokens(t) for t in tokens),
+        replies={r.split("=", 1)[0]: r.split("=", 1)[1] for r in reply},
+    )
+    typer.echo(run_dir)
+
+
+@backfill_app.command("study")
+def backfill_study_cmd(
+    results_dir: Path,
+    ledger_calls: Annotated[int, typer.Option(help="The ledger count while the study ran.")],
+) -> None:
+    """Log a fake study run from its results files and the trace file (no model is called)."""
+    settings = get_settings()
+    typer.echo(backfill_study(settings, results_dir, settings.trace_path, ledger_calls))
 
 
 @app.command("secret-scan")

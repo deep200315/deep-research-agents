@@ -58,7 +58,7 @@ class ResearchService:
         before re-raising (budget and provider-stop errors from the real-model path included)."""
         budget = budget or self.default_budget()
         state = RunState(
-            run_id=uuid4().hex,
+            run_id=str(uuid4()),
             question=question,
             settings=self.settings,
             tools=self.tools,

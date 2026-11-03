@@ -6,19 +6,28 @@ Each agent module passes its own fake behaviour (a PydanticAI `FunctionDef`). Wi
 request.
 """
 
+import json
 from enum import StrEnum
+from typing import Any
 
 import httpx2
 from openai import AsyncOpenAI
 from pydantic import SecretStr
-from pydantic_ai.models import Model
+from pydantic_ai.messages import ModelMessage, ModelResponse
+from pydantic_ai.models import Model, ModelRequestParameters
 from pydantic_ai.models.function import FunctionDef, FunctionModel
 from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.models.wrapper import WrapperModel
 from pydantic_ai.providers.openai import OpenAIProvider
+from pydantic_ai.settings import ModelSettings
+from pydantic_core import to_jsonable_python
+from runlog import Tokens
+from runlog.core.usage import request_id, tokens_from_chat
 
 from app.config import Settings
 from app.core.llm.azure import AzureEndpoints, Endpoint
 from app.core.llm.budget import CallBudget
+from app.core.llm.calllog import http_facts, recorded_call
 from app.schemas.research import Usage
 
 
@@ -46,13 +55,81 @@ class BudgetedTransport(httpx2.AsyncBaseTransport):
         self.inner = inner or httpx2.AsyncHTTPTransport()
 
     async def handle_async_request(self, request: httpx2.Request) -> httpx2.Response:
-        index = self.budget.reserve(self.purpose, self.model)
+        facts = http_facts.get()
+        if facts is not None and facts.ledger_index is not None and not facts.sent:
+            index = facts.ledger_index  # reserved by the call record that is open
+        else:
+            index = self.budget.reserve(self.purpose, self.model)
+        if facts is not None:
+            facts.sent = True
+            facts.request_body = _json_or_text(request.content)
         response = await self.inner.handle_async_request(request)
+        if facts is not None:
+            await response.aread()
+            facts.status = response.status_code
+            facts.request_id = request_id(response.headers)
+            facts.response_body = _json_or_text(response.content)
+            if response.status_code == 200:
+                try:
+                    facts.tokens = tokens_from_chat(facts.response_body)
+                except ValueError as error:
+                    facts.usage_error = str(error)
         self.budget.record_status(index, response.status_code)
         return response
 
     async def aclose(self) -> None:
         await self.inner.aclose()
+
+
+def _json_or_text(content: bytes) -> Any:
+    try:
+        return json.loads(content)
+    except ValueError:
+        return content.decode("utf-8", errors="replace")
+
+
+class LoggedModel(WrapperModel):
+    """Records each request as one runlog call whenever a call scope is open."""
+
+    def __init__(
+        self,
+        wrapped: Model,
+        *,
+        role: Role,
+        provider: str,
+        deployment: str,
+        real: bool,
+        budget: CallBudget,
+    ) -> None:
+        super().__init__(wrapped)
+        self.role = role
+        self.provider_name = provider
+        self.deployment = deployment
+        self.real = real
+        self.budget = budget
+
+    async def request(
+        self,
+        messages: list[ModelMessage],
+        model_settings: ModelSettings | None,
+        model_request_parameters: ModelRequestParameters,
+    ) -> ModelResponse:
+        async with recorded_call(
+            role=self.role.value,
+            provider=self.provider_name,
+            deployment=self.deployment,
+            real=self.real,
+            budget=self.budget,
+        ) as handle:
+            response = await super().request(messages, model_settings, model_request_parameters)
+            if handle is not None:
+                usage = response.usage
+                handle.fallback_tokens = Tokens(
+                    input=usage.input_tokens, output=usage.output_tokens
+                )
+                handle.fallback_request = to_jsonable_python(messages, fallback=str)
+                handle.fallback_response = to_jsonable_python(response, fallback=str)
+            return response
 
 
 class ModelFactory:
@@ -112,11 +189,26 @@ class ModelFactory:
             ),
         )
 
+    def deployment(self, role: Role) -> str:
+        """The name requests go to: the Azure deployment, the served model, or the fake's name."""
+        return self.model_name(role) if self.fake else self.endpoint(role).deployment
+
     def model(self, role: Role, fake: FunctionDef) -> Model:
+        inner: Model
         if self.fake:
-            return FunctionModel(fake, model_name=self.model_name(role))
-        deployment = self.endpoint(role).deployment
-        return OpenAIChatModel(deployment, provider=OpenAIProvider(openai_client=self.client(role)))
+            inner = FunctionModel(fake, model_name=self.model_name(role))
+        else:
+            inner = OpenAIChatModel(
+                self.deployment(role), provider=OpenAIProvider(openai_client=self.client(role))
+            )
+        return LoggedModel(
+            inner,
+            role=role,
+            provider=self.settings.llm_provider,
+            deployment=self.deployment(role),
+            real=not self.fake,
+            budget=self.budget,
+        )
 
     def cost(self, input_tokens: int, output_tokens: int, role: Role | None = None) -> float:
         s = self.settings

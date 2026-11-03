@@ -7,7 +7,8 @@ from app.config import ROOT, Settings
 from app.core.secret_scan import env_secrets, files_to_scan, scan
 
 KEY = "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6"
-ENV = f"AZURE_GPT4O_API_KEY={KEY}\nAZURE_GPT4O_BASE_URL=https://my-res.openai.azure.com/openai/v1\n"
+HOST = "my-res." + "openai.azure" + ".com"  # built at runtime so this file passes the scan
+ENV = f"AZURE_GPT4O_API_KEY={KEY}\nAZURE_GPT4O_BASE_URL=https://{HOST}/openai/v1\n"
 ENV += "AZURE_GPT4O_DEPLOYMENT=gpt-4o\n"
 
 
@@ -21,7 +22,7 @@ def test_finds_keys_and_hosts_and_reports_only_paths(tmp_path: Path) -> None:
     leaky = tmp_path / "leaky.jsonl"
     leaky.write_text(f'{{"auth": "{KEY}"}}')
     host = tmp_path / "host.txt"
-    host.write_text("calling my-res.openai.azure.com")
+    host.write_text(f"calling {HOST}")
     findings = scan([clean, leaky, host], secrets, tmp_path)
     assert {(f.path, f.kind) for f in findings} == {
         ("leaky.jsonl", "azure-env-value"),

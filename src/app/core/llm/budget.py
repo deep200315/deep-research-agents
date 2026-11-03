@@ -61,6 +61,11 @@ class CallBudget:
             yield ledger
             self.path.write_text(ledger.model_dump_json(indent=2))
 
+    def ledger(self) -> Ledger:
+        """A copy of the ledger as it is now."""
+        with self._locked() as ledger:
+            return ledger.model_copy(deep=True)
+
     def status(self) -> LedgerStatus:
         with self._locked() as ledger:
             return LedgerStatus(

@@ -51,7 +51,8 @@ def test_stream_emits_events_in_order(tmp_path: Path) -> None:
     final = events[-1]
     assert isinstance(final, RunFinished)
     result = final.result
-    assert re.fullmatch(r"[0-9a-f]{32}", result.run_id)
+    # Hyphenated: runlog redacts a bare 32-hex string as a possible Azure key.
+    assert re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", result.run_id)
     assert result.trace_id and re.fullmatch(r"[0-9a-f]{32}", result.trace_id)
     assert result.model == "fake-lead" and result.fake
     assert len(checked) == len(result.checks) == len(result.draft_claims)

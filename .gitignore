@@ -19,3 +19,4 @@ web/dist/
 .DS_Store
 data/graph.json
 data/llm_ledger.lock
+runs/
