@@ -106,6 +106,7 @@ class HitSource(StrEnum):
     VECTOR = "vector"
     GRAPH = "graph"
     SEARCH = "search"
+    READ = "read"
 
 
 class SearchHit(Frozen):
