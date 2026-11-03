@@ -110,6 +110,17 @@ def test_select_questions_balances_levels_and_keeps_order() -> None:
     assert select_questions(questions, question_ids=None, limit=50) == questions
 
 
+def test_select_questions_alternates_publishers_within_a_level() -> None:
+    levels = [Dependency.INDEPENDENT, Dependency.PARTIAL, Dependency.STRONG]
+    rbi = [question(f"q{i:03d}", levels[i % 3], topic="rbi-kyc") for i in range(1, 13)]
+    sebi = [question(f"q{i:03d}", levels[i % 3], topic="sebi-mf") for i in range(13, 25)]
+    picked = select_questions(rbi + sebi, question_ids=None, limit=10)
+    publishers = [q.topic.split("-")[0] for q in picked]
+    assert (publishers.count("rbi"), publishers.count("sebi")) == (5, 5)
+    counts = sorted(sum(q.dependency == d for q in picked) for d in levels)
+    assert counts == [3, 3, 4]
+
+
 def test_select_questions_filters_by_id_then_limits() -> None:
     questions = [question("q001"), question("q002", Dependency.STRONG), question("q003")]
     picked = select_questions(questions, question_ids=["q003", "q002", "q001"], limit=2)

@@ -63,8 +63,9 @@ def check_questions(questions: Sequence[StudyQuestion], corpus: CorpusReader) ->
 def select_questions(
     questions: Sequence[StudyQuestion], *, question_ids: list[str] | None, limit: int | None
 ) -> list[StudyQuestion]:
-    """Filter by id, then cut to `limit`, taking dependency levels in turn so the slice stays
-    balanced. The result keeps the original order."""
+    """Filter by id, then cut to `limit`, taking dependency levels in turn, and within a level the
+    publishers (the topic's prefix, e.g. `rbi`, `sebi`) in turn, so a small slice stays balanced
+    on both. The result keeps the original order."""
     chosen = list(questions)
     if question_ids is not None:
         unknown = sorted(set(question_ids) - {q.id for q in chosen})
@@ -74,10 +75,27 @@ def select_questions(
         chosen = [q for q in chosen if q.id in wanted]
     if limit is None or limit >= len(chosen):
         return chosen
-    levels = [[q for q in chosen if q.dependency == d] for d in Dependency]
+    levels = [
+        _alternate([q for q in chosen if q.dependency == d], start=i)
+        for i, d in enumerate(Dependency)
+    ]
     picked: set[str] = set()
     for i in range(max(len(level) for level in levels)):
         for level in levels:
             if i < len(level) and len(picked) < limit:
                 picked.add(level[i].id)
     return [q for q in chosen if q.id in picked]
+
+
+def _alternate(questions: list[StudyQuestion], start: int) -> list[StudyQuestion]:
+    """Interleave publishers (each in its original order), beginning with publisher `start`, so
+    levels taken in turn do not all favour the same one."""
+    groups: dict[str, list[StudyQuestion]] = {}
+    for q in questions:
+        groups.setdefault(q.topic.split("-")[0], []).append(q)
+    keys = sorted(groups)
+    ordered = (
+        [groups[k] for k in keys[start % len(keys) :] + keys[: start % len(keys)]] if keys else []
+    )
+    longest = max((len(g) for g in ordered), default=0)
+    return [g[i] for i in range(longest) for g in ordered if i < len(g)]
