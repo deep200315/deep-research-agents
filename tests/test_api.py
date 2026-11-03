@@ -6,11 +6,11 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 
 import pytest
-from app.core.corpus.chunk import chunk_text
 from fastapi.testclient import TestClient
 from pydantic import HttpUrl
 
 from app.config import Settings
+from app.core.corpus.chunk import chunk_text
 from app.main import create_app
 from app.schemas.corpus import DocKind, DocumentRecord, Publisher
 from app.schemas.study import Dependency, GoldFact, GoldSource, StudyQuestion

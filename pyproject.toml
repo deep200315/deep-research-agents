@@ -56,6 +56,9 @@ extend-exclude = ["web"]
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B", "SIM", "RUF"]
 
+[tool.ruff.lint.isort]
+known-first-party = ["app", "tests"]
+
 [tool.mypy]
 strict = true
 python_version = "3.12"
