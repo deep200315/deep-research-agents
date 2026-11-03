@@ -142,8 +142,15 @@ def _judge_reply(content: str) -> Handler:
     return handler
 
 
-def test_judge_is_one_plain_chat_request(tmp_path: Path) -> None:
-    models = _factory(tmp_path, _judge_reply('{"label": "correct", "reason": "States two years."}'))
+@pytest.mark.parametrize(
+    "content",
+    [
+        '{"label": "correct", "reason": "States two years."}',
+        '```json\n{"label": "correct", "reason": "States two years."}\n```',
+    ],
+)
+def test_judge_is_one_plain_chat_request(tmp_path: Path, content: str) -> None:
+    models = _factory(tmp_path, _judge_reply(content))
     verdict = asyncio.run(Judge(models).judge(QUESTION, "Every two years."))
     assert (verdict.label, verdict.fake) == ("correct", False)
     assert models.budget.status().calls_used == 1
