@@ -1,6 +1,7 @@
 """Command line: corpus, index, ask, study, serve. Calls core/ only."""
 
 import asyncio
+from pathlib import Path
 from typing import Annotated
 
 import typer
@@ -14,9 +15,12 @@ from app.core.llm.budget import BudgetExceededError, CallBudget, ProviderStopped
 from app.core.llm.models import ModelFactory, Role
 from app.core.llm.smoke import smoke
 from app.core.retrieval.index import build_indexes
+from app.core.run_store import RunStore
 from app.core.services import build_services
+from app.core.study.importer import import_study
 from app.core.study.questions import check_questions, dependency_counts, load_questions
 from app.core.study_service import stops_study
+from app.db.session import Database
 from app.schemas.research import Budget, Mode, ResearchResult
 from app.schemas.study import StudyRunConfig
 
@@ -160,6 +164,14 @@ def smoke_cmd(
     settings = get_settings()
     models = ModelFactory(settings, CallBudget(settings.hard_limit, settings.ledger_path))
     typer.echo(asyncio.run(smoke(models, role)).model_dump_json(indent=2))
+
+
+@study_app.command("import")
+def study_import(run_dir: Path) -> None:
+    """Load a study run written elsewhere (e.g. results/gpu/study/<run_id>) into the database."""
+    settings = get_settings()
+    run_id = import_study(RunStore(Database(settings.database_url)), run_dir)
+    typer.echo(f"imported study {run_id}")
 
 
 @app.command()
