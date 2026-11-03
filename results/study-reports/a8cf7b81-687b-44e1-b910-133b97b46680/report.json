@@ -1,0 +1,252 @@
+{
+  "run_id": "a8cf7b81-687b-44e1-b910-133b97b46680",
+  "name": "pilot-azure",
+  "created_at": "2026-11-03T12:45:59.229049Z",
+  "fake": false,
+  "model": "gpt-4o",
+  "judge_model": "deepseek-v4-pro",
+  "questions": 10,
+  "arms": [
+    {
+      "mode": "single",
+      "slice": "all",
+      "n": 10,
+      "accuracy": 0.5,
+      "accuracy_ci": {
+        "low": 0.2,
+        "high": 0.8
+      },
+      "fact_recall": 0.675,
+      "citation_precision": 0.7916666666666667,
+      "citation_recall": 0.8683333333333334,
+      "tokens_mean": 49147.9,
+      "cost_usd_mean": 0.0,
+      "latency_s_mean": 21.403090270999748,
+      "latency_s_p95": 28.382602058149946,
+      "errors": 0
+    },
+    {
+      "mode": "single",
+      "slice": "independent",
+      "n": 4,
+      "accuracy": 0.75,
+      "accuracy_ci": {
+        "low": 0.25,
+        "high": 1.0
+      },
+      "fact_recall": 0.9375,
+      "citation_precision": 0.9166666666666666,
+      "citation_recall": 1.0,
+      "tokens_mean": 58699.75,
+      "cost_usd_mean": 0.0,
+      "latency_s_mean": 21.965751020999505,
+      "latency_s_p95": 29.034082689350267,
+      "errors": 0
+    },
+    {
+      "mode": "single",
+      "slice": "partial",
+      "n": 3,
+      "accuracy": 0.3333333333333333,
+      "accuracy_ci": {
+        "low": 0.0,
+        "high": 1.0
+      },
+      "fact_recall": 0.48333333333333334,
+      "citation_precision": 0.8333333333333334,
+      "citation_recall": 0.8333333333333334,
+      "tokens_mean": 45733.666666666664,
+      "cost_usd_mean": 0.0,
+      "latency_s_mean": 22.267465444333236,
+      "latency_s_p95": 25.60067752499963,
+      "errors": 0
+    },
+    {
+      "mode": "single",
+      "slice": "strong",
+      "n": 3,
+      "accuracy": 0.3333333333333333,
+      "accuracy_ci": {
+        "low": 0.0,
+        "high": 1.0
+      },
+      "fact_recall": 0.5166666666666667,
+      "citation_precision": 0.5833333333333334,
+      "citation_recall": 0.7277777777777779,
+      "tokens_mean": 39826.333333333336,
+      "cost_usd_mean": 0.0,
+      "latency_s_mean": 19.788500764333246,
+      "latency_s_p95": 22.020467708999604,
+      "errors": 0
+    },
+    {
+      "mode": "multi",
+      "slice": "all",
+      "n": 10,
+      "accuracy": 0.4,
+      "accuracy_ci": {
+        "low": 0.1,
+        "high": 0.7
+      },
+      "fact_recall": 0.55,
+      "citation_precision": 0.8814814814814815,
+      "citation_recall": 0.6166666666666667,
+      "tokens_mean": 64179.0,
+      "cost_usd_mean": 0.0,
+      "latency_s_mean": 29.133823654300066,
+      "latency_s_p95": 39.12304372760053,
+      "errors": 0
+    },
+    {
+      "mode": "multi",
+      "slice": "independent",
+      "n": 4,
+      "accuracy": 0.75,
+      "accuracy_ci": {
+        "low": 0.25,
+        "high": 1.0
+      },
+      "fact_recall": 0.8125,
+      "citation_precision": 1.0,
+      "citation_recall": 0.9375,
+      "tokens_mean": 52039.0,
+      "cost_usd_mean": 0.0,
+      "latency_s_mean": 23.359042510499876,
+      "latency_s_p95": 32.887306885749965,
+      "errors": 0
+    },
+    {
+      "mode": "multi",
+      "slice": "partial",
+      "n": 3,
+      "accuracy": 0.3333333333333333,
+      "accuracy_ci": {
+        "low": 0.0,
+        "high": 1.0
+      },
+      "fact_recall": 0.4166666666666667,
+      "citation_precision": 0.7777777777777778,
+      "citation_recall": 0.3611111111111111,
+      "tokens_mean": 68787.66666666667,
+      "cost_usd_mean": 0.0,
+      "latency_s_mean": 32.02534237500004,
+      "latency_s_p95": 33.54779861639982,
+      "errors": 0
+    },
+    {
+      "mode": "multi",
+      "slice": "strong",
+      "n": 3,
+      "accuracy": 0.0,
+      "accuracy_ci": {
+        "low": 0.0,
+        "high": 0.0
+      },
+      "fact_recall": 0.3333333333333333,
+      "citation_precision": 0.8,
+      "citation_recall": 0.4444444444444445,
+      "tokens_mean": 75757.0,
+      "cost_usd_mean": 0.0,
+      "latency_s_mean": 33.94201312533369,
+      "latency_s_p95": 41.850985354800834,
+      "errors": 0
+    }
+  ],
+  "comparisons": [
+    {
+      "slice": "all",
+      "n": 10,
+      "multi_wins": 1,
+      "single_wins": 2,
+      "ties": 7,
+      "accuracy_delta": -0.09999999999999998,
+      "accuracy_delta_ci": {
+        "low": -0.4,
+        "high": 0.2
+      },
+      "relative_accuracy_change": -0.19999999999999996,
+      "token_ratio": 1.3058340234272472,
+      "cost_ratio": null,
+      "latency_ratio": 1.3611970647890563
+    },
+    {
+      "slice": "independent",
+      "n": 4,
+      "multi_wins": 1,
+      "single_wins": 1,
+      "ties": 2,
+      "accuracy_delta": 0.0,
+      "accuracy_delta_ci": {
+        "low": -0.75,
+        "high": 0.75
+      },
+      "relative_accuracy_change": 0.0,
+      "token_ratio": 0.8865284775488822,
+      "cost_ratio": null,
+      "latency_ratio": 1.0634301776510335
+    },
+    {
+      "slice": "partial",
+      "n": 3,
+      "multi_wins": 0,
+      "single_wins": 0,
+      "ties": 3,
+      "accuracy_delta": 0.0,
+      "accuracy_delta_ci": {
+        "low": 0.0,
+        "high": 0.0
+      },
+      "relative_accuracy_change": 0.0,
+      "token_ratio": 1.5040925357686898,
+      "cost_ratio": null,
+      "latency_ratio": 1.4382122857700468
+    },
+    {
+      "slice": "strong",
+      "n": 3,
+      "multi_wins": 0,
+      "single_wins": 1,
+      "ties": 2,
+      "accuracy_delta": -0.3333333333333333,
+      "accuracy_delta_ci": {
+        "low": -1.0,
+        "high": 0.0
+      },
+      "relative_accuracy_change": -1.0,
+      "token_ratio": 1.902183647335515,
+      "cost_ratio": null,
+      "latency_ratio": 1.7152392457396624
+    }
+  ],
+  "multi_wins": [
+    {
+      "question_id": "q055",
+      "dependency": "independent",
+      "question": "Under SEBI's Core Settlement Guarantee Fund norms for clearing corporations, what minimum shares of the Minimum Required Corpus must the clearing corporation and the stock exchange contribute, by which day of each month is the next month's MRC determined, and how much of the clearing corporation's own resources comes ahead of the Core SGF in the default waterfall?",
+      "single": "partial",
+      "multi": "correct",
+      "single_tokens": 49552,
+      "multi_tokens": 56859
+    }
+  ],
+  "multi_losses": [
+    {
+      "question_id": "q001",
+      "dependency": "strong",
+      "question": "The easing cycle the RBI's Monetary Policy Committee began in February 2025 eventually ended with a rate hike. At which MPC meeting (number and dates) did that first hike happen and to what level was the repo rate raised, what was the repo rate just before it, and at which earlier meeting had the repo rate been set to that pre-hike level?",
+      "single": "correct",
+      "multi": "incorrect",
+      "single_tokens": 32068,
+      "multi_tokens": 65900
+    },
+    {
+      "question_id": "q003",
+      "dependency": "independent",
+      "question": "How did the MPC's projection of full-year CPI inflation for 2026-27 change across its April, June, August and October 2026 policy resolutions?",
+      "single": "correct",
+      "multi": "incorrect",
+      "single_tokens": 106105,
+      "multi_tokens": 69900
+    }
+  ]
+}

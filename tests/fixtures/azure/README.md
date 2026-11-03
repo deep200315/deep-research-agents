@@ -1,7 +1,9 @@
 # Azure chat-completions fixtures
 
-Response bodies in the shape the owner's Azure AI Foundry `/openai/v1/chat/completions` endpoints
-return. The two smoke calls of 2026-11-03 (gpt-4o and DeepSeek-V4-Pro, both HTTP 200, reply
-"ready", 14/1 and 11/2 tokens) were made before payload logging existed, so only those fields are
-real; ids are placeholders and every host is `*.test`. Recorded, redacted bodies from the pilot's
-payload log replace these files once the pilot has run.
+- `chat_tool_call_gpt4o.json` and `chat_judge_deepseek.json`: response bodies recorded from the
+  10-question pilot of 2026-11-03 (run `a8cf7b81-687b-44e1-b910-133b97b46680`, calls `c000004` and
+  `c000026`), already redacted by runlog (keys and endpoint hosts). Only response bodies are kept:
+  request bodies carry RBI page text, which stays local.
+- `chat_smoke_gpt4o.json`: the one-call smoke test of 2026-11-03, made before payload logging
+  existed. Only its reply ("ready") and token counts (14 in, 1 out) are real; the rest follows the
+  recorded shape above.

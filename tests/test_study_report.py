@@ -184,3 +184,10 @@ def test_render_without_fake_has_no_banner() -> None:
     text = render_markdown(report(fake=False))
     assert FAKE_BANNER not in text
     assert text.startswith("# Study: unit")
+
+
+def test_render_says_unpriced_instead_of_zero_cost() -> None:
+    text = render_markdown(report(fake=False))
+    assert "Cost is unpriced" in text
+    assert "| unpriced |" in text
+    assert "0.0000" not in text

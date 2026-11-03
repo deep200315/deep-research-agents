@@ -1,0 +1,170 @@
+{
+  "schema_version": "1.0",
+  "run_id": "a8cf7b81-687b-44e1-b910-133b97b46680",
+  "project": "06-deep-research-agents",
+  "experiment": "single-vs-multi",
+  "command": [
+    "/Users/deeptanushkapaka/Downloads/nvidia-portfolio/06-deep-research-agents/.venv/bin/dra",
+    "study",
+    "run",
+    "--name",
+    "pilot-azure",
+    "--limit",
+    "10",
+    "--concurrency",
+    "2"
+  ],
+  "started_at": "2026-11-03T12:45:59.358530Z",
+  "ended_at": "2026-11-03T12:50:39.786220Z",
+  "status": "succeeded",
+  "git": {
+    "commit": "b930e7b1ff29464fd5cf4973f02dcc34b1f5d4d9",
+    "dirty": false
+  },
+  "config": {
+    "study": {
+      "run_id": "a8cf7b81-687b-44e1-b910-133b97b46680",
+      "created_at": "2026-11-03T12:45:59.229049Z",
+      "fake": false,
+      "model": "gpt-4o",
+      "judge_model": "deepseek-v4-pro",
+      "config": {
+        "name": "pilot-azure",
+        "modes": [
+          "single",
+          "multi"
+        ],
+        "question_ids": null,
+        "limit": 10,
+        "concurrency": 2,
+        "budget": {
+          "max_requests": 24,
+          "max_tool_calls": 24,
+          "max_tokens": 150000
+        }
+      }
+    },
+    "settings": {
+      "data_dir": "/Users/deeptanushkapaka/Downloads/nvidia-portfolio/06-deep-research-agents/data",
+      "results_dir": "/Users/deeptanushkapaka/Downloads/nvidia-portfolio/06-deep-research-agents/results",
+      "database_url": "sqlite:////Users/deeptanushkapaka/Downloads/nvidia-portfolio/06-deep-research-agents/data/dra.db",
+      "host": "127.0.0.1",
+      "port": 8006,
+      "sources_file": "/Users/deeptanushkapaka/Downloads/nvidia-portfolio/06-deep-research-agents/data/sources.yaml",
+      "corpus_max_bytes": 1000000000,
+      "fetch_delay_s": 3.0,
+      "fetch_timeout_s": 60.0,
+      "user_agent": "dra-ingester/0.1 (deep-research corpus builder; honours robots.txt)",
+      "embedder": "hash",
+      "graph_backend": "memory",
+      "neo4j_uri": null,
+      "neo4j_user": "neo4j",
+      "neo4j_password": null,
+      "search_backend": "local",
+      "llm_provider": "azure",
+      "llm_base_url": null,
+      "llm_model": "fake",
+      "llm_api_key": null,
+      "judge_model": null,
+      "hard_limit": 502,
+      "llm_timeout_s": 120.0,
+      "max_inflight": 4,
+      "usd_per_m_input": 0.0,
+      "usd_per_m_output": 0.0,
+      "model_prices": {},
+      "azure_env_file": "/Users/deeptanushkapaka/Downloads/nvidia-portfolio/.env.azure",
+      "azure_lead": "gpt-4o",
+      "azure_subagent": "gpt-4o",
+      "azure_single": "gpt-4o",
+      "azure_citation": "gpt-4o",
+      "azure_judge": "deepseek-v4-pro",
+      "min_subagents": 3,
+      "max_subagents": 5,
+      "max_rounds": 2,
+      "budget_requests": 24,
+      "budget_tool_calls": 24,
+      "budget_tokens": 150000,
+      "citation_check": true,
+      "log_payloads": true,
+      "langfuse_host": "https://[host]",
+      "langfuse_public_key": null,
+      "langfuse_secret_key": null,
+      "corpus_dir": "/Users/deeptanushkapaka/Downloads/nvidia-portfolio/06-deep-research-agents/data/corpus",
+      "runs_dir": "/Users/deeptanushkapaka/Downloads/nvidia-portfolio/06-deep-research-agents/runs",
+      "qdrant_path": "/Users/deeptanushkapaka/Downloads/nvidia-portfolio/06-deep-research-agents/data/qdrant",
+      "ledger_path": "/Users/deeptanushkapaka/Downloads/nvidia-portfolio/06-deep-research-agents/data/llm_ledger.json",
+      "trace_path": "/Users/deeptanushkapaka/Downloads/nvidia-portfolio/06-deep-research-agents/data/traces/spans.jsonl",
+      "questions_dir": "/Users/deeptanushkapaka/Downloads/nvidia-portfolio/06-deep-research-agents/data/study/questions"
+    }
+  },
+  "config_sha256": "54f13370184339ab5ca599fd64839ea3feb7b5982a4db60cf3d73877e4e2e327",
+  "seed": 0,
+  "dataset": {
+    "name": "dra-questions",
+    "version": "part1+part2",
+    "sha256": "380c48604d017204fe6f24d47080e19068b348ba3c6ee1d433591dbfde0a2799",
+    "item_count": 10
+  },
+  "models": {
+    "lead": {
+      "provider": "azure",
+      "deployment": "gpt-4o",
+      "model": "gpt-4o"
+    },
+    "subagent": {
+      "provider": "azure",
+      "deployment": "gpt-4o",
+      "model": "gpt-4o"
+    },
+    "citation": {
+      "provider": "azure",
+      "deployment": "gpt-4o",
+      "model": "gpt-4o"
+    },
+    "single": {
+      "provider": "azure",
+      "deployment": "gpt-4o",
+      "model": "gpt-4o"
+    },
+    "judge": {
+      "provider": "azure",
+      "deployment": "DeepSeek-V4-Pro",
+      "model": "deepseek-v4-pro"
+    }
+  },
+  "prices": null,
+  "budget": {
+    "hard_limit": 502,
+    "ledger_path": "data/llm_ledger.json",
+    "ledger_before": 2,
+    "ledger_after": 328,
+    "note": null
+  },
+  "environment": {
+    "os": "macOS-27.0-arm64-arm-64bit",
+    "python": "3.12.16",
+    "cpu": "Apple M6",
+    "gpus": [],
+    "image": null,
+    "image_digest": null,
+    "dph": null,
+    "instance_id": null
+  },
+  "log_payloads": true,
+  "error": null,
+  "backfilled": false,
+  "nulls": [
+    {
+      "field": "items[*].input",
+      "reason": "dropped on export: licence-restricted text stays in the local run"
+    },
+    {
+      "field": "items[*].reference",
+      "reason": "dropped on export: licence-restricted text stays in the local run"
+    },
+    {
+      "field": "items[*].output",
+      "reason": "dropped on export: licence-restricted text stays in the local run"
+    }
+  ]
+}

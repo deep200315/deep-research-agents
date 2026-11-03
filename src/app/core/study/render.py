@@ -103,11 +103,14 @@ def render_markdown(report: StudyReport) -> str:
         )
     else:
         lines.append("No paired questions: the run did not include both arms.")
+    # No model prices configured (DRA_MODEL_PRICES): cost is unknown, not zero.
+    priced = any(a.cost_usd_mean > 0 for a in report.arms)
     lines += [
         "",
         "## Arms",
         "",
-        "Accuracy is the share judged correct, with a 95% bootstrap interval.",
+        "Accuracy is the share judged correct, with a 95% bootstrap interval."
+        + ("" if priced else " Cost is unpriced: no model prices were configured."),
         "",
     ]
     lines += _table(
@@ -135,7 +138,7 @@ def render_markdown(report: StudyReport) -> str:
                 _pct(a.citation_precision),
                 _pct(a.citation_recall),
                 f"{a.tokens_mean:,.0f}",
-                f"{a.cost_usd_mean:.4f}",
+                f"{a.cost_usd_mean:.4f}" if priced else "unpriced",
                 f"{a.latency_s_mean:.2f}",
                 f"{a.latency_s_p95:.2f}",
                 str(a.errors),

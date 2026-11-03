@@ -8,10 +8,11 @@ budget and the same citation check. Both answer the same 100 questions, labelled
 subtasks depend on each other, and the report shows where multi-agent wins, where it loses, and
 what it costs.
 
-> **Status.** Everything runs on this Mac with a deterministic fake LLM. The real-model study is
-> ready behind a hard call cap (`DRA_HARD_LIMIT=0`) and has **not been run yet**: it needs the
-> owner to agree a call count (the Azure endpoints answered a one-call smoke test each). Numbers from fake runs test the
-> pipeline; they are not findings, and none of them appear in the résumé bullet.
+> **Status.** Everything runs on this Mac with a deterministic fake LLM. A 10-question pilot on
+> the owner's Azure endpoints has run (326 real calls, below); it is a pilot, not the study, and its
+> intervals are far too wide to support a claim either way. The 100-question study has **not been
+> run yet**: it needs the owner's agreed call count. Fake-run numbers test the pipeline only, and
+> nothing here fills the résumé bullet yet.
 
 ## Architecture
 
@@ -103,11 +104,55 @@ all questions and per dependency level, plus the lists of questions where multi-
 | Question set | 100 questions (34 independent, 34 partial, 32 strong; 50 RBI, 50 SEBI), every passage verified in its document | `uv run dra study check` |
 | Pipeline check, fake LLM | 200 answers (100 questions × 2 arms) scored and reported in 46 s on this Mac, 0 errors; a fresh clone produces the identical report | `uv run dra study run --name fake-full` |
 | Azure endpoints | 2 real calls, both HTTP 200: gpt-4o (lead) and DeepSeek-V4-Pro (judge) | `DRA_LLM_PROVIDER=azure DRA_HARD_LIMIT=1 uv run dra smoke --role lead` |
-| Real-model study | not run: needs the owner's agreed call count (pilot ceiling: 500 calls) | see "Real models" below |
+| 10-question pilot, Azure | 326 real calls, all HTTP 200; `runlog validate` ok; results below | `results/single-vs-multi/a8cf7b81-687b-44e1-b910-133b97b46680/`, `results/study-reports/a8cf7b81-687b-44e1-b910-133b97b46680/` |
+| 100-question study, real model | not run: needs the owner's agreed call count | see "Real models" below |
 
 The fake LLM picks sentences by word overlap and the fake judge counts gold facts, so its
 accuracy, token and latency figures say nothing about multi- versus single-agent research; they are
 deliberately left out of this README.
+
+### 10-question pilot (not the study)
+
+Run `a8cf7b81-687b-44e1-b910-133b97b46680`, 2026-11-03: 10 questions chosen by `--limit 10`
+(4 independent, 3 partial, 3 strong; 5 RBI, 5 SEBI), both arms, gpt-4o for the lead, subagents,
+single agent and citation checker, DeepSeek-V4-Pro as judge, a 24-request budget per answer, 2
+answers at a time and at most 4 real requests in flight per deployment. Numbers come from
+`results/study-reports/<run>/report.json` (accuracy, by dependency) and
+`results/single-vs-multi/<run>/summary.json` (runlog: calls, tokens, call latency).
+
+| arm | slice | n | accuracy (95% CI) | citation precision | citation recall |
+| --- | --- | --- | --- | --- | --- |
+| single | all | 10 | 50% [20, 80] | 79% | 87% |
+| multi | all | 10 | 40% [10, 70] | 88% (9 answers cited) | 62% |
+| single | independent | 4 | 75% [25, 100] | 92% | 100% |
+| multi | independent | 4 | 75% [25, 100] | 100% | 94% |
+| single | partial | 3 | 33% [0, 100] | 83% | 83% |
+| multi | partial | 3 | 33% [0, 100] | 78% | 36% |
+| single | strong | 3 | 33% [0, 100] | 58% | 73% |
+| multi | strong | 3 | 0% [0, 0] | 80% | 44% |
+
+Multi − single accuracy: −10 points [−40, +20] overall (multi won 1, single won 2, 7 ties);
+0 on independent and partial, −33 points [−100, 0] on strong.
+
+| | single | multi |
+| --- | --- | --- |
+| real calls | 131 (agent 111, citation 10, judge 10) | 195 (lead 27, subagents 150, citation 9, judge 9) |
+| tokens in / cached / out / reasoning (all calls) | 490,180 / 273,536 / 10,404 / 0 | 628,815 / 245,504 / 21,128 / 0 |
+| tokens per answer, research only (mean) | 49,148 | 64,179 (1.31×) |
+| answer latency p50 / p95 | 20.1 s / 28.4 s | 30.1 s / 39.1 s |
+| call latency p50 / p95 | 1.35 s / 3.15 s | 2.06 s / 4.54 s |
+| cost | unpriced | unpriced |
+| answers that hit the request budget | 0 / 10 | 6 / 10 |
+
+Calls: ledger 2 → 328 (326 real calls, equal to the real call records); no errors, no 429s, every
+judge reply parsed. One multi answer kept no claims, so it was not judged (hence 9 judge calls).
+
+What the pilot does and does not show: with n = 10 every interval spans tens of points, so it
+says nothing about which arm is better. It does show that the 24-request budget binds the
+multi-agent arm (6 of 10 answers ran out, the single agent never did), so the full study should
+use the default 40; and that Azure's rate-limit headroom was large (gpt-4o never below ~15M
+tokens or 90k requests remaining), so the in-flight cap of 4 only added latency to the multi arm
+and can be raised.
 
 Known limits: PDF text extraction splits some words ("sett lement"), so passages and retrieval see
 the split forms; one SEBI master circular is only its cover letter (its settlement chapter is a
@@ -179,11 +224,13 @@ One call, to check the endpoint:
 DRA_LLM_PROVIDER=azure DRA_HARD_LIMIT=1 uv run dra smoke --role lead
 ```
 
-A 10-question pilot, once the owner agrees the count. Each answer is capped at 24 requests, so the
-ceiling is 10 × (24 + 24 + 2 judge calls) = 500 calls on top of what the ledger already shows:
+The 10-question pilot, as run on 2026-11-03 after the owner's yes ("up to 500"). Each answer is
+capped at 24 requests, so its ceiling was 10 × (24 + 24 + 2 judge calls) = 500 calls on top of the
+2 the ledger already showed; it used 326. `DRA_LOG_PAYLOADS=true` keeps redacted request and
+response bodies in `runs/` (local only):
 
 ```bash
-DRA_LLM_PROVIDER=azure DRA_BUDGET_REQUESTS=24 DRA_HARD_LIMIT=<used+500> uv run dra study run --name pilot-azure --limit 10 --concurrency 2
+DRA_LLM_PROVIDER=azure DRA_BUDGET_REQUESTS=24 DRA_HARD_LIMIT=502 DRA_LOG_PAYLOADS=true uv run dra study run --name pilot-azure --limit 10 --concurrency 2
 ```
 
 ```bash

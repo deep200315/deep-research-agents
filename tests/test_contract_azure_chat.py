@@ -93,19 +93,19 @@ def test_smoke_reply_from_the_recorded_shape(tmp_path: Path) -> None:
     assert models.budget.status().calls_used == 1
 
 
+def _recorded(name: str) -> dict[str, Any]:
+    body: dict[str, Any] = json.loads((FIXTURES / name).read_text())
+    return body
+
+
 def test_tool_turn_shapes_and_one_call_per_request(tmp_path: Path) -> None:
     bodies: list[dict[str, Any]] = []
+    queries: list[str] = []
 
     def handler(request: httpx2.Request) -> httpx2.Response:
         bodies.append(json.loads(request.content))
-        if len(bodies) == 1:
-            call = {
-                "id": "call_1",
-                "type": "function",
-                "function": {"name": "web_search", "arguments": '{"query": "kyc"}'},
-            }
-            message = {"role": "assistant", "content": None, "tool_calls": [call]}
-            return httpx2.Response(200, json=_completion(message, "tool_calls"))
+        if len(bodies) == 1:  # the recorded gpt-4o reply: one web_search tool call
+            return httpx2.Response(200, json=_recorded("chat_tool_call_gpt4o.json"))
         return httpx2.Response(200, json=_completion({"role": "assistant", "content": "done"}))
 
     models = _factory(tmp_path, handler)
@@ -114,6 +114,7 @@ def test_tool_turn_shapes_and_one_call_per_request(tmp_path: Path) -> None:
     @agent.tool_plain
     def web_search(query: str) -> str:
         """Search the corpus."""
+        queries.append(query)
         return f"passages for {query}"
 
     assert asyncio.run(agent.run("How often is KYC updated?")).output == "done"
@@ -126,7 +127,9 @@ def test_tool_turn_shapes_and_one_call_per_request(tmp_path: Path) -> None:
     assert tool["function"]["parameters"]["required"] == ["query"]
     roles = [m["role"] for m in second["messages"]]
     assert roles == ["system", "user", "assistant", "tool"]
-    assert second["messages"][3]["tool_call_id"] == "call_1"
+    recorded_call = _recorded("chat_tool_call_gpt4o.json")["choices"][0]["message"]["tool_calls"][0]
+    assert second["messages"][3]["tool_call_id"] == recorded_call["id"]
+    assert queries == [json.loads(recorded_call["function"]["arguments"])["query"]]
     assert models.budget.status().calls_used == 2
 
 
@@ -147,9 +150,13 @@ def _judge_reply(content: str) -> Handler:
     [
         '{"label": "correct", "reason": "States two years."}',
         '```json\n{"label": "correct", "reason": "States two years."}\n```',
+        json.loads((FIXTURES / "chat_judge_deepseek.json").read_text())["choices"][0]["message"][
+            "content"
+        ],
     ],
 )
 def test_judge_is_one_plain_chat_request(tmp_path: Path, content: str) -> None:
+    """Includes the recorded DeepSeek reply's exact content (pretty-printed JSON)."""
     models = _factory(tmp_path, _judge_reply(content))
     verdict = asyncio.run(Judge(models).judge(QUESTION, "Every two years."))
     assert (verdict.label, verdict.fake) == ("correct", False)
