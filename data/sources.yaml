@@ -1,0 +1,564 @@
+# The RBI and SEBI documents in the corpus (a `SourceList`, see src/app/schemas/corpus.py).
+# Fetched by `make corpus` (app.core.corpus.ingest): polite, honest, capped at 1 GB.
+# `sites` records what was checked about each host before fetching from it.
+sites:
+- host: www.rbi.org.in
+  terms_url: https://www.rbi.org.in/Scripts/Disclaimer.aspx
+  robots: not_served
+  notes: 'robots.txt is not served to scripts: it answers HTTP 418 with an ''Unauthorised Access'' page.
+    The Disclaimer (Terms & Conditions of Use) disclaims accuracy and liability, reserves the right to
+    restrict access or block an address, and, in its section on links from other web sites, prohibits
+    caching, linking to and framing the site or its contents except as it allows: linking to the home
+    page after notifying RBI in writing, deep links or framing only with RBI''s prior permission. It grants
+    no reproduction licence. Approach confirmed for this project on 2026-11-03: HTML pages only, one request
+    every 3 s, an honest user agent, no bypassing of bot protection; raw and text copies stay local (git-ignored),
+    only the manifest of URLs and hashes is committed.'
+- host: rbidocs.rbi.org.in
+  terms_url: https://www.rbi.org.in/Scripts/Disclaimer.aspx
+  robots: disallowed
+  notes: 'RBI''s PDF host answers every request, robots.txt included, with an F5 bot challenge (TSPD/bobcmn
+    script). Not used: the same documents are read from www.rbi.org.in.'
+- host: www.sebi.gov.in
+  terms_url: https://www.sebi.gov.in/website-policy.html
+  robots: allowed
+  notes: robots.txt disallows only /js and /css. The Website Policy's copyright section allows material
+    to be reproduced free of charge after permission is asked by email, accurately, not in a derogatory
+    or misleading context, with the source prominently acknowledged, and not for third-party copyright
+    material. Direct links need no prior permission (SEBI asks to be told of them); framing SEBI pages
+    is not permitted. Nothing on automated access. Circular pages embed the PDF, so the PDF under /sebi_data/
+    is fetched.
+
+sources:
+
+# --- RBI: Know Your Customer. The 2016 Master Direction, its 2025 amendments, the consolidated 2025 Directions and a 2026 amendment.
+- doc_id: rbi-md-kyc-2016
+  url: https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=11566
+  publisher: rbi
+  kind: master_direction
+  title: Master Direction - Know Your Customer (KYC) Direction, 2016 (Updated as on August 14, 2025)
+  issued_on: 2016-02-25
+  reference: RBI/DBR/2015-16/18 DBR.AML.BC.No.81/14.01.001/2015-16
+- doc_id: rbi-kyc-amendment-2025-06
+  url: https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12866&Mode=0
+  publisher: rbi
+  kind: circular
+  title: Reserve Bank of India (Know Your Customer (KYC)) (Amendment) Directions, 2025
+  issued_on: 2025-06-12
+  reference: RBI/2025-26/51 DOR.AML.REC.30/14.01.001/2025-26
+- doc_id: rbi-kyc-amendment-2025-08
+  url: https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12893&Mode=0
+  publisher: rbi
+  kind: circular
+  title: Reserve Bank of India (Know Your Customer (KYC)) (2nd Amendment) Directions, 2025
+  issued_on: 2025-08-14
+  reference: RBI/2025-26/75 DOR.AML.REC.46/14.01.001/2025-26
+- doc_id: rbi-md-kyc-commercial-banks-2025
+  url: https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13141
+  publisher: rbi
+  kind: master_direction
+  title: Reserve Bank of India (Commercial Banks – Know Your Customer) Directions, 2025 (Updated as on
+    October 1, 2026)
+  issued_on: 2025-11-28
+  reference: RBI/DOR/2025-26/169 DOR.AML.REC.No.88/14.01.002/2025-26
+- doc_id: rbi-kyc-commercial-banks-amendment-2026-09
+  url: https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13699&Mode=0
+  publisher: rbi
+  kind: circular
+  title: Reserve Bank of India (Commercial Banks – Know Your Customer) Amendment Directions, 2026
+  issued_on: 2026-09-18
+  reference: RBI/2026-27/257 DOR.AML.REC.226/14.01.002/2026-27
+- doc_id: rbi-md-kyc-nbfc-2025
+  url: https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12943
+  publisher: rbi
+  kind: master_direction
+  title: Reserve Bank of India (Non-Banking Financial Companies – Know Your Customer) Directions, 2025
+    (Updated as on December 29, 2025)
+  issued_on: 2025-11-28
+  reference: RBI/DOR/2025-26/361 DOR.AML.REC.No.280/14.01.003/2025-26
+- doc_id: rbi-pr-consolidated-master-directions-2025-11
+  url: https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=61705
+  publisher: rbi
+  kind: other
+  title: Reserve Bank of India issues Consolidated Master Directions
+  issued_on: 2025-11-28
+  reference: 'Press Release: 2025-2026/1588'
+
+# --- RBI: digital lending. 2022 guidelines, 2023 default loss guarantee, 2025 Directions, and the NBFC Credit Facilities Directions that now hold them.
+- doc_id: rbi-digital-lending-directions-2025
+  url: https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12848&Mode=0
+  publisher: rbi
+  kind: regulation
+  title: Reserve Bank of India (Digital Lending) Directions, 2025
+  issued_on: 2025-05-08
+  reference: RBI/2025-26/36 DOR.STR.REC.19/21.07.001/2025-26
+- doc_id: rbi-md-nbfc-credit-facilities-2025
+  url: https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12957
+  publisher: rbi
+  kind: master_direction
+  title: Reserve Bank of India (Non-Banking Financial Companies – Credit Facilities) Directions, 2025
+    (updated as on July 15, 2026)
+  issued_on: 2025-11-28
+  reference: RBI/DOR/2025-26/347 DOR.CRE.REC.No.266/07-01-008/2025-26
+- doc_id: rbi-digital-lending-guidelines-2022
+  url: https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12382&Mode=0
+  publisher: rbi
+  kind: circular
+  title: Guidelines on Digital Lending
+  issued_on: 2022-09-02
+  reference: RBI/2022-23/111 DOR.CRE.REC.66/21.07.001/2022-23
+- doc_id: rbi-dlg-digital-lending-2023
+  url: https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12514&Mode=0
+  publisher: rbi
+  kind: circular
+  title: Guidelines on Default Loss Guarantee (DLG) in Digital Lending
+  issued_on: 2023-06-08
+  reference: RBI/2023-24/41 DOR.CRE.REC.21/21.07.001/2023-24
+- doc_id: rbi-pr-digital-lending-wg-implementation-2022
+  url: https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=54187
+  publisher: rbi
+  kind: other
+  title: Recommendations of the Working group on Digital Lending - Implementation
+  issued_on: 2022-08-10
+  reference: 'Press Release: 2022-2023/689'
+
+# --- RBI: credit and debit cards. 2022 Master Direction, its 2024 amendment, and the consolidated 2025 Directions for banks and NBFCs.
+- doc_id: rbi-md-cards-2022
+  url: https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12300
+  publisher: rbi
+  kind: master_direction
+  title: Master Direction – Credit Card and Debit Card – Issuance and Conduct Directions, 2022 (Updated
+    as on March 07, 2024)
+  issued_on: 2022-04-21
+  reference: RBI/2022-23/92 DoR.AUT.REC.No.27/24.01.041/2022-23
+- doc_id: rbi-md-cards-amendment-2024-03
+  url: https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12620&Mode=0
+  publisher: rbi
+  kind: circular
+  title: Amendment to the Master Direction - Credit Card and Debit Card – Issuance and Conduct Directions,
+    2022
+  issued_on: 2024-03-07
+  reference: RBI/2023-24/132 DOR.RAUG.AUT.REC.No.81/24.01.041/2023-24
+- doc_id: rbi-md-cards-commercial-banks-2025
+  url: https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13155
+  publisher: rbi
+  kind: master_direction
+  title: 'Reserve Bank of India (Commercial Banks – Credit Cards and Debit Cards: Issuance and Conduct)
+    Directions, 2025 (Updated as on October 1, 2026)'
+  issued_on: 2025-11-28
+  reference: RBI/DOR/2025-26/155 DOR.AUT.REC.No.74/24-01-041/2025-26
+- doc_id: rbi-md-credit-cards-nbfc-2025
+  url: https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12956
+  publisher: rbi
+  kind: master_direction
+  title: 'Reserve Bank of India (Non-Banking Financial Companies – Credit Cards: Issuance and Conduct)
+    Directions, 2025'
+  issued_on: 2025-11-28
+  reference: RBI/DOR/2025-26/348 DOR.AUT.REC.No.267/24-01-041/2025-26
+
+# --- RBI: NBFC scale-based regulation. The 2021 framework, the 2025 Directions and two 2026 amendments.
+- doc_id: rbi-sbr-framework-nbfc-2021
+  url: https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12179&Mode=0
+  publisher: rbi
+  kind: circular
+  title: 'Scale Based Regulation (SBR): A Revised Regulatory Framework for NBFCs'
+  issued_on: 2021-10-22
+  reference: RBI/2021-22/112 DOR.CRE.REC.No.60/03.10.001/2021-22
+- doc_id: rbi-md-nbfc-registration-sbr-2025
+  url: https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12965
+  publisher: rbi
+  kind: master_direction
+  title: Reserve Bank of India (Non-Banking Financial Companies – Registration, Exemptions and Framework
+    for Scale Based Regulation) Directions, 2025 (Updated as on July 01, 2026)
+  issued_on: 2025-11-28
+  reference: RBI/DOR/2025-26/339 DOR.FIN.REC.No.258/03.10.119/2025-26
+- doc_id: rbi-nbfc-sbr-amendment-2026-04
+  url: https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13407&Mode=0
+  publisher: rbi
+  kind: circular
+  title: Reserve Bank of India (Non-Banking Financial Companies – Registration, Exemptions and Framework
+    for Scale Based Regulation) Amendment Directions, 2026
+  issued_on: 2026-04-29
+  reference: RBI/2026-27/43 DOR.FIN.REC.No.67/03.10.001/2026-27
+- doc_id: rbi-nbfc-sbr-amendment-2026-06
+  url: https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=13539&Mode=0
+  publisher: rbi
+  kind: circular
+  title: Reserve Bank of India (Non-Banking Financial Companies – Registration, Exemptions and Framework
+    for Scale Based Regulation) Second Amendment Directions, 2026
+  issued_on: 2026-06-24
+  reference: RBI/2026-27/163 DOR.FIN.REC.No.137/03.10.001/2026-27
+
+# --- RBI: payment aggregators, prepaid instruments, authentication, cyber resilience, authorisation.
+- doc_id: rbi-md-payment-aggregators-2025
+  url: https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12896
+  publisher: rbi
+  kind: master_direction
+  title: Master Direction on Regulation of Payment Aggregator (PA)
+  issued_on: 2025-09-15
+  reference: RBI/DPSS/2025-26/141 CO.DPSS.POLC.No.S-633/02-14-008/2025-26
+- doc_id: rbi-md-ppi-2021
+  url: https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12156
+  publisher: rbi
+  kind: master_direction
+  title: Master Directions on Prepaid Payment Instruments (PPIs) (Updated as on September 30, 2026)
+  issued_on: 2021-08-27
+  reference: RBI/DPSS/2021-22/82 CO.DPSS.POLC.No.S-479/02.14.006/2021-22
+- doc_id: rbi-authentication-digital-payments-2025
+  url: https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12898
+  publisher: rbi
+  kind: master_direction
+  title: Reserve Bank of India (Authentication mechanisms for digital payment transactions) Directions,
+    2025
+  issued_on: 2025-09-25
+  reference: RBI/2025-26/79 CO.DPSS.POLC.No. S 668/02-14-015/2025-2026
+- doc_id: rbi-md-cyber-resilience-pso-2024
+  url: https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=12715
+  publisher: rbi
+  kind: master_direction
+  title: Master Directions on Cyber Resilience and Digital Payment Security Controls for non-bank Payment
+    System Operators
+  issued_on: 2024-07-30
+  reference: RBI/DPSS/2024-25/123 CO.DPSS.OVRST.No.S447/06-26-002/2024-25
+- doc_id: rbi-md-payment-system-authorisation-2026
+  url: https://www.rbi.org.in/Scripts/BS_ViewMasDirections.aspx?id=13502
+  publisher: rbi
+  kind: master_direction
+  title: Master Directions on Authorisation to operate a Payment System
+  issued_on: 2026-06-15
+  reference: RBI/DPSS/2026-27/401 DPSS.CO.AUTH.No.S-239/02-27-004/2026-27
+
+# --- RBI: seven consecutive MPC resolutions (Oct 2025 to Oct 2026) and Statements on Developmental and Regulatory Policies.
+- doc_id: rbi-mpc-resolution-2025-10
+  url: https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=61332
+  publisher: rbi
+  kind: other
+  title: Monetary Policy Statement, 2025-26 Resolution of the Monetary Policy Committee September 29 to
+    October 1, 2025
+  issued_on: 2025-10-01
+  reference: 'Press Release: 2025-2026/1216'
+- doc_id: rbi-mpc-resolution-2025-12
+  url: https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=61749
+  publisher: rbi
+  kind: other
+  title: Monetary Policy Statement, 2025-26 Resolution of the Monetary Policy Committee December 3 to
+    5, 2025
+  issued_on: 2025-12-05
+  reference: 'Press Release: 2025-2026/1633'
+- doc_id: rbi-mpc-resolution-2026-02
+  url: https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=62169
+  publisher: rbi
+  kind: other
+  title: Monetary Policy Statement, 2025-26 Resolution of the Monetary Policy Committee February 4 to
+    6, 2026
+  issued_on: 2026-02-06
+  reference: 'Press Release: 2025-2026/2053'
+- doc_id: rbi-mpc-resolution-2026-04
+  url: https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=62514
+  publisher: rbi
+  kind: other
+  title: Monetary Policy Statement, 2026-27 Resolution of the Monetary Policy Committee April 6 to 8,
+    2026
+  issued_on: 2026-04-08
+  reference: 'Press Release: 2026-2027/36'
+- doc_id: rbi-mpc-resolution-2026-06
+  url: https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=62863
+  publisher: rbi
+  kind: other
+  title: Monetary Policy Statement, 2026-27 Resolution of the Monetary Policy Committee June 3 to 5, 2026
+  issued_on: 2026-06-05
+  reference: 'Press Release: 2026-2027/385'
+- doc_id: rbi-mpc-resolution-2026-08
+  url: https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63287
+  publisher: rbi
+  kind: other
+  title: Monetary Policy Statement, 2026-27 Resolution of the Monetary Policy Committee August 3 to 5,
+    2026
+  issued_on: 2026-08-05
+  reference: 'Press Release: 2026-2027/809'
+- doc_id: rbi-mpc-resolution-2026-10
+  url: https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=63742
+  publisher: rbi
+  kind: other
+  title: Monetary Policy Statement, 2026-27 Resolution of the Monetary Policy Committee October 5 to 7,
+    2026
+  issued_on: 2026-10-07
+  reference: 'Press Release: 2026-2027/1264'
+- doc_id: rbi-sdrp-2025-10
+  url: https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=61334
+  publisher: rbi
+  kind: other
+  title: Statement on Developmental and Regulatory Policies
+  issued_on: 2025-10-01
+  reference: 'Press Release: 2025-2026/1218'
+- doc_id: rbi-sdrp-2026-02
+  url: https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=62171
+  publisher: rbi
+  kind: other
+  title: Statement on Developmental and Regulatory Policies
+  issued_on: 2026-02-06
+  reference: 'Press Release: 2025-2026/2055'
+- doc_id: rbi-sdrp-2026-04
+  url: https://www.rbi.org.in/Scripts/BS_PressReleaseDisplay.aspx?prid=62516
+  publisher: rbi
+  kind: other
+  title: Statement on Developmental and Regulatory Policies
+  issued_on: 2026-04-08
+  reference: 'Press Release: 2026-2027/38'
+
+# --- Annual reports: RBI 2025-26 chapters, SEBI 2025-26.
+- doc_id: rbi-ar-2025-26-ch1-assessment-prospects
+  url: https://www.rbi.org.in/Scripts/AnnualReportPublications.aspx?Id=1461
+  publisher: rbi
+  kind: annual_report
+  title: 'Annual Report 2025-26: I. Assessment and Prospects'
+  issued_on: 2026-05-29
+- doc_id: rbi-ar-2025-26-ch3-monetary-policy-operations
+  url: https://www.rbi.org.in/Scripts/AnnualReportPublications.aspx?Id=1463
+  publisher: rbi
+  kind: annual_report
+  title: 'Annual Report 2025-26: III. Monetary Policy Operations'
+  issued_on: 2026-05-29
+- doc_id: rbi-ar-2025-26-ch6-regulation-supervision
+  url: https://www.rbi.org.in/Scripts/AnnualReportPublications.aspx?Id=1466
+  publisher: rbi
+  kind: annual_report
+  title: 'Annual Report 2025-26: VI. Regulation, Supervision and Financial Stability'
+  issued_on: 2026-05-29
+- doc_id: rbi-ar-2025-26-ch9-payment-systems
+  url: https://www.rbi.org.in/Scripts/AnnualReportPublications.aspx?Id=1469
+  publisher: rbi
+  kind: annual_report
+  title: 'Annual Report 2025-26: IX. Payment and Settlement Systems and Information Technology'
+  issued_on: 2026-05-29
+- doc_id: rbi-ar-2025-26-annex-policy-chronology
+  url: https://www.rbi.org.in/Scripts/AnnualReportPublications.aspx?Id=1473
+  publisher: rbi
+  kind: annual_report
+  title: 'Annual Report 2025-26: Annex: Chronology of Major Policy Announcements - April 2025 to March
+    2026'
+  issued_on: 2026-05-29
+- doc_id: sebi-annual-report-2025-26
+  url: https://www.sebi.gov.in/reports-and-statistics/publications/aug-2026/SEBI%20ANNUAL%20REPORT%202025_26.pdf
+  publisher: sebi
+  kind: annual_report
+  title: Annual Report 2025-26
+  issued_on: 2026-08-06
+
+# --- SEBI: mutual funds. Master circulars 2024 and 2026, scheme categorisation 2017 and 2026.
+- doc_id: sebi-mc-mutual-funds-2026
+  url: https://www.sebi.gov.in/sebi_data/attachdocs/mar-2026/1774024028162.pdf
+  publisher: sebi
+  kind: master_circular
+  title: Master Circular for Mutual Funds
+  issued_on: 2026-03-20
+  reference: HO/24/13/11(1)2026-IMD-POD-1/I/7602/2026
+- doc_id: sebi-mc-mutual-funds-2024
+  url: https://www.sebi.gov.in/sebi_data/attachdocs/jun-2024/1719488538007.pdf
+  publisher: sebi
+  kind: master_circular
+  title: Master Circular for Mutual Funds
+  issued_on: 2024-06-27
+  reference: SEBI/HO/IMD/IMD-PoD-1/P/CIR/2024/90
+- doc_id: sebi-mf-categorization-2017-10
+  url: https://www.sebi.gov.in/sebi_data/attachdocs/oct-2017/1509103633344.pdf
+  publisher: sebi
+  kind: circular
+  title: Categorization and Rationalization of Mutual Fund Schemes
+  issued_on: 2017-10-06
+  reference: SEBI/HO/IMD/DF3/CIR/P/2017/114
+- doc_id: sebi-mf-categorization-2017-12
+  url: https://www.sebi.gov.in/sebi_data/attachdocs/dec-2017/1512388961648.pdf
+  publisher: sebi
+  kind: circular
+  title: Categorization and Rationalization of Mutual Fund Schemes
+  issued_on: 2017-12-04
+  reference: SEBI/HO/IMD/DF3/CIR/P/2017/126
+- doc_id: sebi-mf-categorization-2026-02
+  url: https://www.sebi.gov.in/sebi_data/attachdocs/feb-2026/1772079826878.pdf
+  publisher: sebi
+  kind: circular
+  title: Categorization and Rationalization of Mutual Fund Schemes
+  issued_on: 2026-02-26
+  reference: HO/24/13/15(2)2026-IMD-RAC4/I/5764/2026
+
+# --- SEBI: listing obligations and related-party transactions.
+- doc_id: sebi-mc-lodr-2026-01
+  url: https://www.sebi.gov.in/sebi_data/attachdocs/jan-2026/1769776024792.pdf
+  publisher: sebi
+  kind: master_circular
+  title: Master Circular for compliance with the provisions of the Securities and Exchange Board of India
+    (Listing Obligations and Disclosure Requirements) Regulations, 2015 by listed entities (Last updated
+    on January 30, 2026)
+  issued_on: 2023-07-11
+  reference: HO/49/14/14(7)2025-CFD-POD2/I/3762/2026
+- doc_id: sebi-lodr-regulations-2015
+  url: https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1792664915776.pdf
+  publisher: sebi
+  kind: regulation
+  title: Securities and Exchange Board of India (Listing Obligations and Disclosure Requirements) Regulations,
+    2015 [Amended up to October 15, 2026]
+  issued_on: 2015-09-02
+  reference: SEBI/LAD-NRO/GN/2015-16/013
+- doc_id: sebi-rpt-industry-standards-2025-02
+  url: https://www.sebi.gov.in/sebi_data/attachdocs/feb-2025/1739550952629.pdf
+  publisher: sebi
+  kind: circular
+  title: Industry Standards on “Minimum information to be provided for review of the audit committee and
+    shareholders for approval of a related party transaction”
+  issued_on: 2025-02-14
+  reference: SEBI/HO/CFD/CFD-PoD-2/P/CIR/2025/18
+- doc_id: sebi-rpt-industry-standards-2025-03
+  url: https://www.sebi.gov.in/sebi_data/attachdocs/mar-2025/1742554609393.pdf
+  publisher: sebi
+  kind: circular
+  title: Industry Standards on “Minimum information to be provided for review of the audit committee and
+    shareholders for approval of a related party transaction”
+  issued_on: 2025-03-21
+  reference: SEBI/HO/CFD/CFD-PoD-2/P/CIR/2025/37
+- doc_id: sebi-rpt-industry-standards-2025-06
+  url: https://www.sebi.gov.in/sebi_data/attachdocs/jun-2025/1750948720659.pdf
+  publisher: sebi
+  kind: circular
+  title: Industry Standards on “Minimum information to be provided to the Audit Committee and Shareholders
+    for approval of Related Party Transactions”
+  issued_on: 2025-06-26
+  reference: SEBI/HO/CFD/CFD-PoD-2/P/CIR/2025/93
+- doc_id: sebi-rpt-minimum-information-2025-10
+  url: https://www.sebi.gov.in/sebi_data/attachdocs/oct-2025/1760356560260.pdf
+  publisher: sebi
+  kind: circular
+  title: Minimum information to be provided to the Audit Committee and Shareholders for approval of Related
+    Party Transactions
+  issued_on: 2025-10-13
+  reference: SEBI/HO/CFD/CFD-PoD-2/P/CIR/2025/135
+- doc_id: sebi-rpt-high-value-debt-entities-2022-01
+  url: https://www.sebi.gov.in/sebi_data/attachdocs/aug-2022/1659503352624.pdf
+  publisher: sebi
+  kind: circular
+  title: Disclosure obligations of high value debt listed entities in relation to Related Party Transactions
+  issued_on: 2022-01-07
+  reference: SEBI/HO/DDHS/DDHS_Div1/P/CIR/2022/0000000006
+
+# --- SEBI: T+1 and optional T+0 settlement.
+- doc_id: sebi-t1-settlement-optional-2021-09
+  url: https://www.sebi.gov.in/sebi_data/attachdocs/sep-2021/1631018696324.pdf
+  publisher: sebi
+  kind: circular
+  title: Introduction of T+1 rolling settlement on an optional basis
+  issued_on: 2021-09-07
+  reference: SEBI/HO/MRD2/DCAP/P/CIR/2021/628
+- doc_id: sebi-t1-payout-timing-2024-10
+  url: https://www.sebi.gov.in/sebi_data/attachdocs/oct-2024/1728572020490.pdf
+  publisher: sebi
+  kind: circular
+  title: Change in timing for securities payout in the Activity schedule for T+1 Rolling Settlement
+  issued_on: 2024-10-10
+  reference: SEBI/HO/MRD/MRD-PoD-2/P/CIR/2024/137
+- doc_id: sebi-t0-beta-2024-03
+  url: https://www.sebi.gov.in/sebi_data/attachdocs/mar-2024/1711019839112.pdf
+  publisher: sebi
+  kind: circular
+  title: Introduction of Beta version of T+0 rolling settlement cycle on optional basis in addition to
+    the existing T+1 settlement cycle in Equity Cash Markets
+  issued_on: 2024-03-21
+  reference: SEBI/HO/MRD/MRD-PoD-3/P/CIR/2024/20
+- doc_id: sebi-t0-scope-enhancement-2024-12
+  url: https://www.sebi.gov.in/sebi_data/attachdocs/dec-2024/1733829354031.pdf
+  publisher: sebi
+  kind: circular
+  title: Enhancement in the scope of optional T+0 rolling settlement cycle in addition to the existing
+    T+1 settlement cycle in Equity Cash Markets
+  issued_on: 2024-12-10
+  reference: SEBI/HO/MRD/MRD-PoD-3/P/CIR/2024/172
+- doc_id: sebi-t0-qsb-timeline-extension-2025-04
+  url: https://www.sebi.gov.in/sebi_data/attachdocs/apr-2025/1745926772451.pdf
+  publisher: sebi
+  kind: circular
+  title: Extension of timeline for implementation of provisions of SEBI Circular dated December 10, 2024,
+    on optional T+0 settlement cycle for Qualified Stock Brokers (QSBs)
+  issued_on: 2025-04-29
+  reference: SEBI/HO/MRD/MRD-PoD-3/P/CIR/2025/58
+- doc_id: sebi-t0-qsb-timeline-extension-2025-10
+  url: https://www.sebi.gov.in/sebi_data/attachdocs/oct-2025/1761825190101.pdf
+  publisher: sebi
+  kind: circular
+  title: Further extension of timeline for mandatory implementation of systems and processes by Qualified
+    Stock Brokers (QSBs) with respect to T+0 settlement cycle
+  issued_on: 2025-10-30
+  reference: HO/47/11/12(1)2025-MRD-POD3 I/72/2025
+- doc_id: sebi-mc-stock-exchanges-cc-2024
+  url: https://www.sebi.gov.in/sebi_data/attachdocs/jan-2025/1736760771912.pdf
+  publisher: sebi
+  kind: master_circular
+  title: Master Circular for Stock Exchanges and Clearing Corporations
+  issued_on: 2024-12-30
+  reference: SEBI/HO/MRD-PoD2/CIR/P/2024/00181
+- doc_id: sebi-mc-stock-exchanges-cc-2024-ch3-settlement
+  url: https://www.sebi.gov.in/sebi_data/commondocs/dec-2024/RE_Chapter%203%20-%20Settlement%20FINAL_p.pdf
+  publisher: sebi
+  kind: master_circular
+  title: 'Master Circular for Stock Exchanges and Clearing Corporations - Chapter 3: Settlement'
+  issued_on: 2024-12-30
+
+# --- SEBI: stock brokers.
+- doc_id: sebi-mc-stock-brokers-2025
+  url: https://www.sebi.gov.in/sebi_data/attachdocs/jun-2025/1750158789381.pdf
+  publisher: sebi
+  kind: master_circular
+  title: Master Circular for Stock Brokers
+  issued_on: 2025-06-17
+  reference: SEBI/HO/MIRSD/MIRSD-PoD/P/CIR/2025/90
+- doc_id: sebi-brokers-jagrook-awareness-2026-10
+  url: https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1790852162769.pdf
+  publisher: sebi
+  kind: circular
+  title: Display of “investor awareness message(s)” by stock brokers on their trading apps and websites,
+    under Project Jagrook
+  issued_on: 2026-10-01
+  reference: HO/38/24/(15)2026-MIRSD-PODMMC/I/22872/2026
+
+# --- SEBI: foreign portfolio investors.
+- doc_id: sebi-mc-fpi-2024
+  url: https://www.sebi.gov.in/sebi_data/attachdocs/may-2024/1717066343989.pdf
+  publisher: sebi
+  kind: master_circular
+  title: Master Circular for Foreign Portfolio Investors, Designated Depository Participants and Eligible
+    Foreign Investors
+  issued_on: 2024-05-30
+  reference: SEBI/HO/AFD/AFD-PoD-2/P/CIR/2024/70
+- doc_id: sebi-fpi-odi-segregated-portfolios-2024-12
+  url: https://www.sebi.gov.in/sebi_data/attachdocs/dec-2024/1734433925581.pdf
+  publisher: sebi
+  kind: circular
+  title: Measures to address regulatory arbitrage with respect to Offshore Derivative Instruments (ODIs)
+    and FPIs with segregated portfolios vis-à-vis FPIs
+  issued_on: 2024-12-17
+  reference: SEBI/HO/AFD/AFD-POD-3/P/CIR/2024/176
+- doc_id: sebi-fpi-gs-only-compliance-2025-09
+  url: https://www.sebi.gov.in/sebi_data/attachdocs/sep-2025/1757511993247.pdf
+  publisher: sebi
+  kind: circular
+  title: Ease of regulatory compliances for FPIs investing only in Government Securities
+  issued_on: 2025-09-10
+  reference: SEBI/HO/AFD/AFD-PoD-3/P/CIR/2025/127
+- doc_id: sebi-fpi-digital-poa-2026-08
+  url: https://www.sebi.gov.in/sebi_data/attachdocs/aug-2026/1787224027885.pdf
+  publisher: sebi
+  kind: circular
+  title: Acceptance of digitally signed Power of Attorney from FPIs
+  issued_on: 2026-08-20
+  reference: HO/19/34/14(8)2026-AFD-POD2/I/19251/2026
+- doc_id: sebi-fpi-gs-only-compliance-2026-09
+  url: https://www.sebi.gov.in/sebi_data/attachdocs/sep-2026/1788779580343.PDF
+  publisher: sebi
+  kind: circular
+  title: Ease of regulatory compliances for FPIs investing only in Government Securities
+  issued_on: 2026-09-07
+  reference: HO/(485)2026-AFD-POD2/I/20296/2026
+- doc_id: sebi-fpi-kyc-review-periodicity-2026-10
+  url: https://www.sebi.gov.in/sebi_data/attachdocs/oct-2026/1793358139677.pdf
+  publisher: sebi
+  kind: circular
+  title: Rationalisation of periodicity of KYC review for FPIs
+  issued_on: 2026-10-30
+  reference: HO/19/34/14(10)2026-AFD-POD3/I/24814/2026
