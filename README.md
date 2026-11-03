@@ -10,10 +10,8 @@ what it costs.
 
 > **Status.** Everything runs on this Mac with a deterministic fake LLM. The real-model study is
 > ready behind a hard call cap (`DRA_HARD_LIMIT=0`) and has **not been run yet**: it needs the
-> owner to pick a model and agree a call count. Numbers from fake runs test the pipeline; they are
-> not findings, and none of them appear in the résumé bullet.
-
-<!-- STATUS-NUMBERS -->
+> owner to fill in the Azure endpoints and agree a call count. Numbers from fake runs test the
+> pipeline; they are not findings, and none of them appear in the résumé bullet.
 
 ## Architecture
 
@@ -48,8 +46,172 @@ data/sources.yaml ──► corpus ingester ──► data/corpus/{raw,text}/, m
                      FastAPI /api/v1 (SSE live stream) · React dashboard
 ```
 
-Every model call goes through one `ModelFactory`: a PydanticAI `FunctionModel` running each
-role's fake by default, or an OpenAI-compatible chat model whose HTTP transport takes one call from
-the `HARD_LIMIT` ledger before sending and stops for good on 401/403/429.
+| Layer | Where | What it does |
+| --- | --- | --- |
+| Corpus | `core/corpus/` | Fetches each source in `data/sources.yaml`: robots.txt per host, one request per host every 3 s, an honest user agent, a 60 MB per-file and 1 GB total cap, and a refusal (never a workaround) when a bot challenge comes back. Extracts HTML/PDF text, chunks it (750–1,500 characters at paragraph/sentence ends) and writes a manifest line per document with URL, fetch time, SHA-256, size and paths. |
+| Retrieval | `core/retrieval/` | Qdrant in local mode (in memory, built at start-up) over feature-hashing embeddings; BM25 over chunks as the web-search interface (`WebSearch`, local corpus only); regex entities (circular numbers, regulation titles, acronyms) in a graph of documents, chunks and entities, with REFERS_TO edges when one document cites another by number. Graph RAG = vector seeds → shared rare entities and cited documents → re-ranked hits. The graph sits behind a `GraphStore` interface: in-memory by default, `Neo4jGraphStore` when `DRA_GRAPH_BACKEND=neo4j`. |
+| Agents | `core/agents/`, `core/research_service.py` | PydanticAI agents. Multi: lead plans (clamped to 3–5 subtasks) → subagents run with `asyncio.gather`, each a separate `agent.run` with a fresh message history → the lead may run a second round for gaps or steps that needed earlier answers → the lead synthesises claims (citations to chunks not retrieved in this run are dropped) → the citation agent checks each claim against the cited chunk text. Single: one agent with the same tools and budget, a history processor that compacts tool results once seen, then the same citation check. |
+| Models | `core/llm/` | One `ModelFactory`. Fake (`FunctionModel` per role) by default; `azure` or any OpenAI-compatible server otherwise. Every real HTTP request takes one call from a file ledger before it is sent (`HARD_LIMIT`, default 0), the SDK's retries are off, and the first 401/403/429 stops the provider for good. |
+| Tracing | `core/tracing.py` | OpenTelemetry: a `research.run` span per answer, `lead.plan`, `subagent`, `lead.synthesize`, `citation.check`, and PydanticAI's own `invoke_agent`, `chat <model>` (with `gen_ai.usage.input_tokens`/`output_tokens`) and `execute_tool` spans, written to `data/traces/spans.jsonl`. An OTLP exporter to Langfuse switches on only when both Langfuse keys are set. |
+| Study | `core/study/`, `core/study_service.py` | Runs both arms on the questions, scores each answer and writes `results/study/<run_id>/` (`config.json`, `answers.jsonl`, `scores.jsonl`, `report.json`, `report.md`). |
+| API, UI | `api/v1/`, `web/` | FastAPI (ask, live SSE stream, runs with spans, study runs, questions, corpus, budget) and a React + TypeScript dashboard served at `/`. |
 
-<!-- DETAILS -->
+### Why PydanticAI and not LangGraph
+
+Fan-out here is `asyncio.gather` over independent `agent.run` calls, and each call starts with its
+own message history, which is exactly "subagents with their own context windows". Outputs are
+Pydantic models, as the rest of the project is. `FunctionModel` gives every role a deterministic
+fake, so the whole system runs and is tested without a model, and PydanticAI's built-in
+OpenTelemetry spans carry token counts. LangGraph's `Send` fan-out would add a graph runtime and
+state reducers without making the parallel step any simpler.
+
+### Keeping the comparison fair
+
+- Same corpus, same three tools, same retrieval settings.
+- Same per-answer budget (requests, tool calls, tokens; `DRA_BUDGET_*`). The multi-agent arm
+  splits it: the lead gets `max_rounds + 2` requests, the citation check 2, and each round's
+  subagents share the rest equally. The single agent gets the whole budget minus the same citation
+  share.
+- Same citation agent on both arms, so the arms differ only in orchestration.
+- Same judge for both arms. With Azure, the judge is a different model family from the answering
+  model, so it is not grading its own model's style.
+- Errors are counted, not hidden: a failed answer is scored "incorrect" and listed in `errors`.
+
+### Questions and metrics
+
+100 questions (`data/study/questions/part1.jsonl` RBI, `part2.jsonl` SEBI), each with a gold
+decomposition, a gold answer, atomic gold facts with spelling variants, and verbatim source
+passages. `uv run dra study check` verifies every passage is in its document's text and every fact
+is in its gold answer. Dependency labels:
+
+- **independent**: the sub-questions can all run at once (breadth).
+- **partial**: at least one sub-question needs another's answer first.
+- **strong**: a chain; each step needs the previous step's answer.
+
+Per answer: fact recall (normalised substring match, ₹/Rs./INR treated alike), a judge verdict
+(correct / partial / incorrect; rule-based when the LLM is fake), citation precision and recall
+against the gold passages (a cited chunk hits a gold passage when it is from the same document and
+holds ≥ 60% of the passage's words), the citation agent's supported rate, tokens, cost and latency.
+The report gives each arm's accuracy with a 95% bootstrap interval, the paired multi − single
+accuracy difference with its interval, wins/losses/ties, and token, cost and latency ratios, for
+all questions and per dependency level, plus the lists of questions where multi-agent won and lost.
+
+<!-- STUDY-NUMBERS -->
+
+## Run it
+
+Ports: API **8006**, dashboard dev server **5106**.
+
+```bash
+make install
+```
+
+```bash
+make corpus
+```
+
+Fetches the 69 documents in `data/sources.yaml` (about 4 minutes at one request every 3 seconds;
+54 MB raw, 6.8 MB of text). A second run skips what is already there.
+
+```bash
+make index
+```
+
+```bash
+uv run dra ask "What is the periodicity of updating KYC for high-risk customers, and for low-risk customers?" --mode multi
+```
+
+```bash
+uv run dra ask "What is the periodicity of updating KYC for high-risk customers, and for low-risk customers?" --mode single
+```
+
+```bash
+uv run dra study check
+```
+
+```bash
+uv run dra study run --name fake-full
+```
+
+```bash
+make run
+```
+
+Then open http://127.0.0.1:8006 (API docs at `/docs`). For dashboard development, `make web` serves
+it on http://localhost:5106 with `/api` proxied to 8006.
+
+```bash
+make test lint typecheck
+```
+
+### Real models (behind the cap)
+
+The owner's Azure AI Foundry endpoints are read only from `../.env.azure` (path:
+`DRA_AZURE_ENV_FILE`), as `SecretStr`; nothing prints, logs or commits them. Each role picks a
+deployment: `DRA_AZURE_LEAD`, `_SUBAGENT`, `_SINGLE`, `_CITATION`, `_JUDGE` (one of
+`deepseek-v4-pro`, `gpt-4o`, `gpt-6-luna`, `gpt-6.1-sol`). The ledger in `data/llm_ledger.json` is
+cumulative, so `DRA_HARD_LIMIT` is the total number of real calls ever allowed.
+
+One call, to check the endpoint:
+
+```bash
+DRA_LLM_PROVIDER=azure DRA_HARD_LIMIT=1 uv run dra smoke --role lead
+```
+
+A 10-question pilot, once the owner agrees the count. Each answer is capped at 24 requests, so the
+ceiling is 10 × (24 + 24 + 2 judge calls) = 500 calls on top of what the ledger already shows:
+
+```bash
+DRA_LLM_PROVIDER=azure DRA_BUDGET_REQUESTS=24 DRA_HARD_LIMIT=<used+500> uv run dra study run --name pilot-azure --limit 10 --concurrency 2
+```
+
+```bash
+uv run dra budget
+```
+
+A self-hosted open model on vast.ai is the other path: `gpu/vastai.toml` (stage `study`) serves a
+tool-calling model with vLLM inside `vllm/vllm-openai:v0.33.0`, runs the study against it and
+brings back `results/gpu/`; `gpu/run_study.sh` refuses to start while `DRA_HARD_LIMIT` is 0. Load
+the results here with `uv run dra study import results/gpu/study/<run_id>`. Only the owner rents.
+
+## Corpus and site terms
+
+69 documents: 40 RBI HTML pages from www.rbi.org.in (KYC, NBFC and bank credit including digital
+lending, cards, NBFC scale-based regulation, payments, seven Monetary Policy Committee resolutions
+and three policy statements, five Annual Report 2025-26 chapters) and 29 SEBI PDFs (mutual funds,
+listing obligations and related-party transactions, T+1/T+0 settlement, stock brokers, foreign
+portfolio investors, the Annual Report 2025-26). 5,242 chunks; the graph has 3,548 entities and 23
+document-to-document citations.
+
+- **RBI.** `rbidocs.rbi.org.in` answers every request with an F5 bot challenge, so its PDFs are not
+  used. `www.rbi.org.in` serves its HTML pages to an honest client but not its robots.txt. RBI's
+  [Disclaimer](https://www.rbi.org.in/Scripts/Disclaimer.aspx) prohibits caching of, linking to and
+  framing the site without permission; whether this private research copy and the citation links
+  are acceptable is with the owner. Raw and text copies stay local (git-ignored); only the manifest
+  of URLs and hashes is committed.
+- **SEBI.** robots.txt allows everything but `/js` and `/css`. The
+  [Website Policy](https://www.sebi.gov.in/website-policy.html) allows reproduction after asking
+  permission by email, with the source acknowledged; direct links need no permission; no framing.
+
+## Tests
+
+`make test` runs the Python suite (no network, no model: fakes, mock transports and temp
+databases) and the dashboard's vitest suite. Highlights: subagents provably run concurrently (a
+tool waits until all are in flight); each subagent's history holds only its own subtask; citations
+to chunks nobody retrieved are dropped; unsupported claims are dropped but kept in `checks`; both
+arms stay inside the same budget; with `HARD_LIMIT=0` nothing is sent and the ledger shows 0
+calls; the smoke test spends exactly one call; Graph RAG finds a circular that amends another only
+by number, which plain vector search misses; the API test drives the whole stack (corpus →
+retrieval → fake agents → SQLite → SSE) through FastAPI. The Neo4j adapter's test is skipped unless
+`DRA_NEO4J_URI` points at a server.
+
+## Résumé bullet
+
+"Improved answer accuracy by [X]% over a single-agent baseline at [Y]x token cost with an
+orchestrator-worker deep-research system over RBI/SEBI documents (PydanticAI, parallel subagents, a
+citation-checking agent, Graph RAG over Qdrant, OpenTelemetry), and published a 100-question study
+of when multi-agent helps, split by subtask dependency."
+
+- **[X]**: `relative_accuracy_change` of the `all` comparison in `report.json` of a real-model study
+  run (`uv run dra study run` with a real provider; not run yet).
+- **[Y]**: `token_ratio` (multi ÷ single mean total tokens) from the same comparison.
