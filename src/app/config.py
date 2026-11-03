@@ -50,7 +50,7 @@ class Settings(BaseSettings):
     # USD per 1M tokens, for cost per answer. 0 means "not priced" (fake or self-hosted).
     usd_per_m_input: Annotated[float, Field(ge=0)] = 0.0
     usd_per_m_output: Annotated[float, Field(ge=0)] = 0.0
-    # Per-model prices, (input, output) USD per 1M tokens, e.g. {"gpt-4o": [2.5, 10]}.
+    # Per-model prices, (input, output) USD per 1M tokens, e.g. {"gpt-4o": [in, out]}.
     model_prices: dict[str, tuple[float, float]] = Field(default_factory=dict)
 
     # Azure provider: keys come only from this file, as SecretStr (never read them elsewhere).
