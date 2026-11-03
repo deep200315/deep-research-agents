@@ -12,7 +12,7 @@ class Health(Frozen):
 
 
 class BudgetStatus(Frozen):
-    provider: Literal["fake", "openai"]
+    provider: Literal["fake", "openai", "azure"]
     model: str
     fake: bool
     hard_limit: int

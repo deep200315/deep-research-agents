@@ -1,0 +1,81 @@
+"""The single-agent baseline: same tools, same budget, one context with compaction."""
+
+import asyncio
+from pathlib import Path
+
+from pydantic_ai.messages import ModelRequest, ToolReturnPart
+
+from app.core.agents.outputs import Passage
+from app.core.agents.text import sentences
+from app.schemas.research import Budget, Mode, ResearchEvent, ToolCalled
+from tests.test_agents_fixtures import PASSAGES, make_service
+
+QUESTION = (
+    "What is the periodicity of KYC updation for high risk customers and what cooling-off "
+    "period applies to digital loans?"
+)
+FULL_TEXT = {cid: text for cid, _, _, text in PASSAGES}
+
+
+def test_single_agent_plans_researches_and_cites(tmp_path: Path) -> None:
+    service, models, tracing, tools = make_service(tmp_path)
+    events: list[ResearchEvent] = []
+
+    async def keep(event: ResearchEvent) -> None:
+        events.append(event)
+
+    result = asyncio.run(service.run(QUESTION, Mode.SINGLE, on_event=keep))
+
+    assert result.mode == Mode.SINGLE and result.reports == []
+    assert len(result.plans) == 1 and 3 <= len(result.plans[0].subtasks) <= 5
+    assert "two years for high risk" in result.answer and "three days" in result.answer
+    cited = {c.chunk_id for cl in result.draft_claims for c in cl.citations}
+    assert cited <= tools.returned
+    kinds = [e.kind for e in events]
+    assert kinds[:2] == ["run_started", "plan"]
+    assert "subagent_started" not in kinds
+    assert {e.agent for e in events if isinstance(e, ToolCalled)} == {"single", "citation"}
+    assert kinds[-1] == "run_finished"
+    assert result.usage.requests == len(models.calls)
+    assert tracing.memory is not None
+    names = {s.name for s in tracing.memory.get_finished_spans()}
+    assert {"research.run", "single.plan", "single.research", "citation.check"} <= names
+
+
+def test_single_agent_sees_compacted_tool_results(tmp_path: Path) -> None:
+    service, models, _, _ = make_service(tmp_path)
+    asyncio.run(service.run(QUESTION, Mode.SINGLE))
+
+    last = models.seen("single")[-1]  # the request that wrote the answer
+    requests = [m for m in last if isinstance(m, ModelRequest)]
+    shortened = 0
+    for request in requests[:-1]:
+        for part in request.parts:
+            if isinstance(part, ToolReturnPart) and isinstance(part.content, list):
+                for p in part.content:
+                    assert isinstance(p, Passage) and p.chunk_id and p.title
+                    assert len(sentences(p.text)) <= 2
+                    shortened += p.text != " ".join(FULL_TEXT[p.chunk_id].split())
+    assert shortened > 0
+
+
+def test_both_arms_stay_within_the_same_budget(tmp_path: Path) -> None:
+    budget = Budget(max_requests=20, max_tool_calls=10, max_tokens=60_000)
+    for mode in (Mode.SINGLE, Mode.MULTI):
+        service, _, _, _ = make_service(tmp_path / mode.value)
+        result = asyncio.run(service.run(QUESTION, mode, budget=budget))
+        assert result.budget == budget
+        assert result.usage.requests <= budget.max_requests
+        assert result.usage.tool_calls <= budget.max_tool_calls
+        assert result.usage.total_tokens <= budget.max_tokens
+
+
+def test_single_agent_out_of_budget_keeps_nothing_unfinished(tmp_path: Path) -> None:
+    service, _, _, _ = make_service(tmp_path)
+    budget = Budget(max_requests=6, max_tool_calls=3, max_tokens=60_000)
+    result = asyncio.run(service.run(QUESTION, Mode.SINGLE, budget=budget))
+
+    assert result.budget_exhausted
+    assert len(result.plans) == 1  # the plan was made before the budget ran out
+    assert result.claims == [] and result.checks == []
+    assert result.usage.tool_calls <= budget.max_tool_calls
