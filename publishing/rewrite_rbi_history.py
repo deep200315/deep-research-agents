@@ -20,6 +20,13 @@ from pathlib import Path
 
 QUESTIONS = "data/study/questions/part1.jsonl"
 FIXTURE_COMMIT_SUBJECT = "Test fixtures in our own words"
+# The files whose fixture text followed RBI's wording (52df689 also reworded their assertions).
+FIXTURES = [
+    "tests/test_agents_fixtures.py",
+    "tests/test_agents_text.py",
+    "tests/test_api.py",
+    "tests/test_corpus_extract.py",
+]
 N = 12
 # Where 12-word RBI runs are expected and allowed: document titles (metadata a citation needs),
 # and our own questions and gold answers, which repeat some titles and phrasing until the next
@@ -51,7 +58,7 @@ def fixture_pairs() -> dict[str, list[tuple[str, str]]]:
         old.clear()
         new.clear()
 
-    for line in git("diff", "-U0", f"{commit}^", commit, "--", "tests").splitlines():
+    for line in git("diff", "-U0", f"{commit}^", commit, "--", *FIXTURES).splitlines():
         if line.startswith("+++ b/"):
             flush()
             path = line.removeprefix("+++ b/")
