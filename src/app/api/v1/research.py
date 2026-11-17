@@ -5,6 +5,7 @@ from fastapi import APIRouter, HTTPException, Query
 from fastapi.sse import EventSourceResponse, ServerSentEvent
 
 from app.api.deps import ServicesDep
+from app.core.llm.budget import BudgetExceededError, ProviderStoppedError
 from app.schemas.api import ResearchRunDetail
 from app.schemas.research import Mode, ResearchRequest, ResearchResult, ResearchRunSummary
 from app.schemas.trace import SpanRecord
@@ -12,9 +13,22 @@ from app.schemas.trace import SpanRecord
 router = APIRouter(prefix="/research", tags=["research"])
 
 
-@router.post("")
+@router.post(
+    "",
+    responses={
+        429: {"description": "real-call budget used up"},
+        503: {"description": "the model provider stopped the run"},
+    },
+)
 async def ask(body: ResearchRequest, services: ServicesDep) -> ResearchResult:
-    return await services.ask.ask(body.question, body.mode)
+    """429 when the server's real-call budget (HARD_LIMIT) runs out mid-answer, 503 when the
+    provider refuses (401, 403, 429): a clear refusal instead of a server error."""
+    try:
+        return await services.ask.ask(body.question, body.mode)
+    except BudgetExceededError as exc:
+        raise HTTPException(429, f"real-call budget used up: {exc}") from exc
+    except ProviderStoppedError as exc:
+        raise HTTPException(503, f"model provider stopped the run: {exc}") from exc
 
 
 @router.get("/stream", response_class=EventSourceResponse)

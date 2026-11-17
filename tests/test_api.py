@@ -173,3 +173,22 @@ def test_unknown_run_is_404(client: TestClient) -> None:
 def test_questions(client: TestClient) -> None:
     [q] = client.get("/api/v1/study/questions").json()
     assert q["id"] == "q001"
+
+
+@pytest.mark.parametrize(
+    ("error", "status"),
+    [("BudgetExceededError", 429), ("ProviderStoppedError", 503)],
+)
+def test_a_budget_or_provider_stop_is_a_clear_refusal(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch, error: str, status: int
+) -> None:
+    from app.core.llm import budget
+
+    async def stop(*_: object, **__: object) -> object:
+        raise getattr(budget, error)("HARD_LIMIT reached: 105/105 real calls used")
+
+    services = client.app.state.services  # type: ignore[attr-defined]
+    monkeypatch.setattr(services.ask, "ask", stop)
+    response = client.post("/api/v1/research", json={"question": "What is KYC?", "mode": "single"})
+    assert response.status_code == status
+    assert "105/105" in response.json()["detail"]
