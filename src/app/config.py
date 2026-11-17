@@ -63,6 +63,8 @@ class Settings(BaseSettings):
     llm_temperature: Annotated[float, Field(ge=0, le=2)] = 0.0
     # Best-effort repeatability: Azure OpenAI reuses the same sampling for the same seed.
     llm_seed: int | None = 7
+    # "stepwise": research each planned part in its own loop, in order (agents/stepwise.py)
+    single_style: Literal["oneshot", "stepwise"] = "oneshot"
     # Real requests in flight per deployment, at most: a 429 stops a run for good, so queue
     # rather than risk the rate limit (this adds latency, never calls).
     max_inflight: Annotated[int, Field(ge=1, le=64)] = 4

@@ -166,11 +166,13 @@ class Outcome(Frozen):
     usage: Usage
 
 
-def to_claims(drafts: Sequence[DraftClaim], allowed: Mapping[str, SearchHit]) -> list[Claim]:
+def to_claims(
+    drafts: Sequence[DraftClaim], allowed: Mapping[str, SearchHit], cap: int = MAX_CLAIMS
+) -> list[Claim]:
     """Model claims -> `Claim`s. Citations to chunks not in `allowed` are dropped, and so is a
     claim left with none. The quote is the cited chunk's sentence closest to the claim."""
     claims: list[Claim] = []
-    for draft in drafts[:MAX_CLAIMS]:
+    for draft in drafts[:cap]:
         citations = [
             Citation(
                 chunk_id=hit.chunk_id,

@@ -13,6 +13,7 @@ from app.core.agents.context import Allowance, RunState, citation_share
 from app.core.agents.lead import run_multi
 from app.core.agents.rescue import rescue
 from app.core.agents.single import run_single
+from app.core.agents.stepwise import run_stepwise
 from app.core.llm.models import ModelFactory, Role
 from app.core.retrieval.base import ResearchTools
 from app.core.tracing import Tracing
@@ -101,7 +102,8 @@ class ResearchService:
             if mode == Mode.MULTI:
                 outcome = await run_multi(state, arm_allowance)
             else:
-                outcome = await run_single(state, arm_allowance)
+                run = run_stepwise if self.settings.single_style == "stepwise" else run_single
+                outcome = await run(state, arm_allowance)
             draft = outcome.claims
             await state.emit(AnswerDrafted(run_id=state.run_id, t=state.t(), claims=draft))
 

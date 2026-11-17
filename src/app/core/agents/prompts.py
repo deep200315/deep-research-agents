@@ -162,6 +162,18 @@ def _one_line(text: str) -> str:
     return " ".join(text.split())
 
 
+def plan_only_instructions(min_parts: int, max_parts: int) -> str:
+    return f"""\
+You plan the research for a question about RBI and SEBI documents. {_DOMAIN}
+
+Split the question into {min_parts} to {max_parts} self-contained sub-questions, one per fact the \
+question asks for, in the order they should be answered. Name the regulator, instrument, entity \
+type, period and circular number each one is about, because a researcher sees only its own \
+sub-question. When one step needs another step's answer, put the earlier step first.
+
+Submit them with the submit_plan tool. Do not answer the question."""
+
+
 def question_prompt(question: str) -> str:
     return f"Question: {_one_line(question)}"
 

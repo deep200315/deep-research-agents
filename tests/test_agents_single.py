@@ -113,3 +113,14 @@ def test_claims_the_check_drops_are_listed_as_unconfirmed(tmp_path: Path) -> Non
     assert all(c.id not in kept for c in result.unconfirmed_claims)
     assert len(result.claims) + len(result.unconfirmed_claims) == len(result.draft_claims)
     assert all(c.text not in result.answer for c in result.unconfirmed_claims)
+
+
+def test_stepwise_single_agent_researches_each_part_in_order(tmp_path: Path) -> None:
+    service, _, _, _ = make_service(tmp_path, single_style="stepwise")
+    result = asyncio.run(service.run(QUESTION, Mode.SINGLE))
+
+    assert len(result.plans) == 1
+    assert len(result.reports) == len(result.plans[0].subtasks)  # one loop per planned part
+    assert result.draft_claims, "every part's claims are merged into the answer"
+    assert result.usage.requests <= result.budget.max_requests
+    assert result.usage.tool_calls <= result.budget.max_tool_calls
