@@ -122,6 +122,23 @@ async def run_single(state: RunState, allowance: Allowance) -> Outcome:
                 usage=usage,
             )
         claims = to_claims(answered.output.claims, deps.seen)
+        revised = await write_up(
+            state,
+            deps,
+            usage,
+            allowance,
+            role=Role.SINGLE,
+            fake_model=fake.single,
+            task=prompts.revise_task(
+                question, [(d.text, d.chunk_ids) for d in answered.output.claims]
+            ),
+            heading="Question",
+            output_name="submit_answer",
+            name="single-revise",
+            instructions=prompts.revise_instructions(MAX_CLAIMS),
+        )
+        revised_claims = to_claims(revised.claims, deps.seen) if revised else []
+        claims = revised_claims or claims
     except UsageLimitExceeded:
         state.exhausted = True
         found = await write_up(

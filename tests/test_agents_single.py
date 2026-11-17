@@ -49,7 +49,14 @@ def test_single_agent_sees_compacted_tool_results(tmp_path: Path) -> None:
     service, models, _, _ = make_service(tmp_path)
     asyncio.run(service.run(QUESTION, Mode.SINGLE))
 
-    last = models.seen("single")[-1]  # the request that wrote the answer
+    # the last request that carried tool results: the one that wrote the answer, not the revision
+    last = next(
+        m
+        for m in reversed(models.seen("single"))
+        if any(
+            isinstance(p, ToolReturnPart) for r in m if isinstance(r, ModelRequest) for p in r.parts
+        )
+    )
     requests = [m for m in last if isinstance(m, ModelRequest)]
     shortened = 0
     for request in requests[:-1]:

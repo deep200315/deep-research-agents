@@ -198,6 +198,28 @@ only: submit with the {output_name} tool a summary of two or three sentences and
 {_CITING}"""
 
 
+def revise_instructions(max_claims: int, output_name: str = "submit_answer") -> str:
+    return f"""\
+You are checking a draft answer against the passages its author read. {_DOMAIN}
+
+You get the question, the draft claims and the passages. Go through the question item by item. \
+Return the final answer with the submit tool {output_name}: a summary of two or three sentences \
+and at most {max_claims} claims.
+- Keep every draft claim the passages support. Fix any number, date, name or threshold that \
+differs from the passage.
+- Add a claim for every part of the question that the passages answer but the draft leaves out. \
+Name each entity the question names (for example company, partnership firm and unincorporated \
+association are three separate answers).
+- Say "Not found" for a part no passage covers; never use knowledge outside the passages.
+
+{_CITING}"""
+
+
+def revise_task(question: str, claims: Sequence[tuple[str, Sequence[str]]]) -> str:
+    drafted = " | ".join(f"{text} [{', '.join(ids)}]" for text, ids in claims)
+    return f"{_one_line(question)} Draft claims to check: {drafted or 'none'}"
+
+
 def write_up_prompt(task: str, passages: Sequence[Passage], heading: str = "Question") -> str:
     body = PASSAGES.dump_json(list(passages), indent=1).decode()
     return f"{heading}: {_one_line(task)}\n\nPassages you read {JSON_MARKER}{body}"

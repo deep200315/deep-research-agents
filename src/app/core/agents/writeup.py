@@ -31,6 +31,7 @@ async def write_up(
     heading: str,
     output_name: str,
     name: str,
+    instructions: str | None = None,
 ) -> Findings | None:
     """`task` is the question (heading "Question") or a subtask's objective ("Objective"). None
     when nothing was seen or even the write-up runs out of budget."""
@@ -43,7 +44,7 @@ async def write_up(
     agent = Agent(
         state.models.model(role, fake_model),
         output_type=ToolOutput(Findings, name=output_name),
-        instructions=prompts.write_up_instructions(MAX_CLAIMS, output_name),
+        instructions=instructions or prompts.write_up_instructions(MAX_CLAIMS, output_name),
         name=name,
         capabilities=[state.tracing.instrumentation()],
     )
