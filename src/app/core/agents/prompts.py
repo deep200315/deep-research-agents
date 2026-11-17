@@ -207,7 +207,8 @@ Return the final answer with the submit tool {output_name}: a summary of two or 
 and at most {max_claims} claims.
 - Keep every draft claim the passages support. Fix any number, date, name or threshold that \
 differs from the passage.
-- Add a claim for every part of the question that the passages answer but the draft leaves out. \
+- Add a claim for every part of the question that the passages answer but the draft leaves out, \
+especially the parts listed as still to answer. \
 Name each entity the question names (for example company, partnership firm and unincorporated \
 association are three separate answers).
 - Say "Not found" for a part no passage covers; never use knowledge outside the passages.
@@ -215,9 +216,12 @@ association are three separate answers).
 {_CITING}"""
 
 
-def revise_task(question: str, claims: Sequence[tuple[str, Sequence[str]]]) -> str:
+def revise_task(
+    question: str, claims: Sequence[tuple[str, Sequence[str]]], parts: Sequence[str] = ()
+) -> str:
     drafted = " | ".join(f"{text} [{', '.join(ids)}]" for text, ids in claims)
-    return f"{_one_line(question)} Draft claims to check: {drafted or 'none'}"
+    asked = f" Parts still to answer: {' | '.join(_one_line(p) for p in parts)}." if parts else ""
+    return f"{_one_line(question)} Draft claims to check: {drafted or 'none'}.{asked}"
 
 
 def write_up_prompt(task: str, passages: Sequence[Passage], heading: str = "Question") -> str:

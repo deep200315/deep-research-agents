@@ -31,7 +31,7 @@ from app.core.agents.context import (
     to_claims,
 )
 from app.core.agents.outputs import Findings, Passage, SubQuestions, SubtaskDraft
-from app.core.agents.text import asks_calculation, best_sentences, default_queries
+from app.core.agents.text import asks_calculation, best_sentences, default_queries, uncovered
 from app.core.agents.tools import AGENT_TOOLS, RESEARCH_TOOLS, TOOL_NAMES
 from app.core.agents.writeup import WRITE_UP, write_up
 from app.core.llm.models import Role
@@ -122,23 +122,28 @@ async def run_single(state: RunState, allowance: Allowance) -> Outcome:
                 usage=usage,
             )
         claims = to_claims(answered.output.claims, deps.seen)
-        revised = await write_up(
-            state,
-            deps,
-            usage,
-            allowance,
-            role=Role.SINGLE,
-            fake_model=fake.single,
-            task=prompts.revise_task(
-                question, [(d.text, d.chunk_ids) for d in answered.output.claims]
-            ),
-            heading="Question",
-            output_name="submit_answer",
-            name="single-revise",
-            instructions=prompts.revise_instructions(MAX_CLAIMS),
-        )
-        revised_claims = to_claims(revised.claims, deps.seen) if revised else []
-        claims = revised_claims or claims
+        parts = [t.objective for t in plan.subtasks]
+        missing = uncovered(parts, [d.text for d in answered.output.claims])
+        if missing or len(claims) < len(parts):  # a complete answer needs no second pass
+            revised = await write_up(
+                state,
+                deps,
+                usage,
+                allowance,
+                role=Role.SINGLE,
+                fake_model=fake.single,
+                task=prompts.revise_task(
+                    question,
+                    [(d.text, d.chunk_ids) for d in answered.output.claims],
+                    missing or parts,
+                ),
+                heading="Question",
+                output_name="submit_answer",
+                name="single-revise",
+                instructions=prompts.revise_instructions(MAX_CLAIMS),
+                focus=[question, *parts],
+            )
+            claims = (to_claims(revised.claims, deps.seen) if revised else []) or claims
     except UsageLimitExceeded:
         state.exhausted = True
         found = await write_up(

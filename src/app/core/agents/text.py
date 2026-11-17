@@ -169,3 +169,12 @@ _CALC_WORDS = re.compile(
 def asks_calculation(task: str) -> bool:
     """True when the task asks for arithmetic: sums, ratios, conversions, headroom."""
     return bool(_CALC_WORDS.search(task))
+
+
+def uncovered(
+    parts: Iterable[str], claim_texts: Iterable[str], threshold: float = 0.45
+) -> list[str]:
+    """The parts of a question that no claim covers: under `threshold` of the part's content words
+    appear across the claims (2026-11-17: a 4-part question was answered with one claim)."""
+    claimed = content_words(" ".join(claim_texts))
+    return [p for p in parts if (w := content_words(p)) and len(w & claimed) / len(w) < threshold]

@@ -38,3 +38,18 @@ def test_calculator_rules_follow_the_flag() -> None:
     assert "calculate(" in prompts.single_instructions(3, 5, 8, calculate=True)
     assert "lakh" in prompts.subagent_instructions(calculate=True)
     assert "item by item" in prompts.single_instructions(3, 5, 8)
+
+
+def test_uncovered_parts_are_the_ones_no_claim_mentions() -> None:
+    from app.core.agents.text import uncovered
+
+    parts = [
+        "What flat deposit insurance premium were banks paying?",
+        "What relaxation for exporters' IFSC foreign currency accounts was announced?",
+    ]
+    claims = ["Banks were paying a flat deposit insurance premium of 12 paise."]
+    assert uncovered(parts, claims) == [parts[1]]
+    assert (
+        uncovered(parts, [*claims, "The RBI relaxed exporters' IFSC foreign currency accounts."])
+        == []
+    )
