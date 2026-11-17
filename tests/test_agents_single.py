@@ -45,10 +45,7 @@ def test_single_agent_plans_researches_and_cites(tmp_path: Path) -> None:
     assert {"research.run", "single.plan", "single.research", "citation.check"} <= names
 
 
-def test_single_agent_sees_compacted_tool_results(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    monkeypatch.setattr("app.core.agents.single.COMPACT_SENTENCES", 1)
+def test_single_agent_sees_compacted_tool_results(tmp_path: Path) -> None:
     service, models, _, _ = make_service(tmp_path)
     asyncio.run(service.run(QUESTION, Mode.SINGLE))
 

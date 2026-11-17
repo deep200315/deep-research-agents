@@ -4,7 +4,7 @@ Everything here is deterministic: word overlap, sentence picking and a rule-base
 """
 
 import re
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable
 
 from app.core.agents.outputs import DraftClaim
 
@@ -178,17 +178,3 @@ def uncovered(
     appear across the claims (2026-11-17: a 4-part question was answered with one claim)."""
     claimed = content_words(" ".join(claim_texts))
     return [p for p in parts if (w := content_words(p)) and len(w & claimed) / len(w) < threshold]
-
-
-def best_sentences_for(text: str, queries: Sequence[str], n: int = 3) -> list[str]:
-    """The `n` sentences that share most content words with each query, in original order.
-
-    Compacting against the whole question kept 2 sentences and lost 22% of the gold facts (51
-    answers); the best sentences for every sub-question keep most of them."""
-    sents = sentences(text)
-    keep: set[int] = set()
-    for query in queries:
-        words = content_words(query)
-        ranked = sorted(range(len(sents)), key=lambda i: (-len(words & content_words(sents[i])), i))
-        keep.update(ranked[:n])
-    return [sents[i] for i in sorted(keep)]
