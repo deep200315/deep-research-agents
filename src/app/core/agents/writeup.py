@@ -62,6 +62,7 @@ async def write_up(
         output_type=ToolOutput(Findings, name=output_name),
         instructions=instructions or prompts.write_up_instructions(MAX_CLAIMS, output_name),
         name=name,
+        model_settings=state.sampling,
         capabilities=[state.tracing.instrumentation()],
     )
     with state.tracing.tracer.start_as_current_span(

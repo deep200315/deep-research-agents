@@ -6,6 +6,7 @@ from time import perf_counter
 from typing import Annotated
 
 from pydantic import Field
+from pydantic_ai.settings import ModelSettings
 from pydantic_ai.usage import RunUsage, UsageLimits
 
 from app.config import Settings
@@ -113,6 +114,7 @@ class RunState:
     retrieved: dict[str, SearchHit] = field(default_factory=dict)
     calculations: list[Calculation] = field(default_factory=list)
     exhausted: bool = False
+    sampling: ModelSettings | None = None  # per-attempt temperature and seed (ensemble)
 
     def t(self) -> float:
         return perf_counter() - self.started

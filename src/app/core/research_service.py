@@ -10,6 +10,8 @@ from opentelemetry.trace import format_trace_id
 from app.config import Settings
 from app.core.agents.citation import check_claims
 from app.core.agents.context import Allowance, RunState, citation_share
+from app.core.agents.ensemble import run_ensemble
+from app.core.agents.ensemble import scaled as ensemble_scaled
 from app.core.agents.lead import run_multi
 from app.core.agents.rescue import rescue
 from app.core.agents.single import run_single
@@ -62,6 +64,8 @@ class ResearchService:
         budget = budget or self.default_budget()
         if mode == Mode.SINGLE and self.settings.single_style == "stepwise":
             budget = scaled(budget)
+        if mode == Mode.SINGLE and self.settings.single_style == "ensemble":
+            budget = ensemble_scaled(budget, self.settings.ensemble_k)
         state = RunState(
             run_id=str(uuid4()),
             question=question,
@@ -104,8 +108,12 @@ class ResearchService:
             if mode == Mode.MULTI:
                 outcome = await run_multi(state, arm_allowance)
             else:
-                run = run_stepwise if self.settings.single_style == "stepwise" else run_single
-                outcome = await run(state, arm_allowance)
+                if self.settings.single_style == "stepwise":
+                    outcome = await run_stepwise(state, arm_allowance)
+                elif self.settings.single_style == "ensemble":
+                    outcome = await run_ensemble(state, arm_allowance)
+                else:
+                    outcome = await run_single(state, arm_allowance)
             draft = outcome.claims
             await state.emit(AnswerDrafted(run_id=state.run_id, t=state.t(), claims=draft))
 

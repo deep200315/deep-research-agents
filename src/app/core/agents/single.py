@@ -83,6 +83,7 @@ async def run_single(state: RunState, allowance: Allowance) -> Outcome:
         ),
         deps_type=AgentDeps,
         name="single",
+        model_settings=state.sampling,
         tools=AGENT_TOOLS if calc else RESEARCH_TOOLS,
         capabilities=[state.tracing.instrumentation(), ProcessHistory(compactor(question))],
     )

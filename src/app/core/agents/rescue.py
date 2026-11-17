@@ -78,6 +78,11 @@ _NUMBER_WORDS = frozenset(
 )
 
 
+def figures(text: str) -> set[str]:
+    """The digits and the spelled-out number words of a text ("5", "five", "monthly")."""
+    return numbers(text) | (_NUMBER_WORDS & set(tokens(text)))
+
+
 def _negated(text: str) -> bool:
     return bool(_NEGATION & set(tokens(text))) or "n't" in text
 

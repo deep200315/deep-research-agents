@@ -64,7 +64,11 @@ class Settings(BaseSettings):
     # Best-effort repeatability: Azure OpenAI reuses the same sampling for the same seed.
     llm_seed: int | None = 7
     # "stepwise": research each planned part in its own loop, in order (agents/stepwise.py)
-    single_style: Literal["oneshot", "stepwise"] = "oneshot"
+    single_style: Literal["oneshot", "stepwise", "ensemble"] = "oneshot"
+    # "ensemble": K attempts with different seeds, merged (agents/ensemble.py)
+    ensemble_k: Annotated[int, Field(ge=2, le=6)] = 3
+    ensemble_temperature: Annotated[float, Field(ge=0, le=2)] = 0.7
+    ensemble_seed: int = 100
     # Real requests in flight per deployment, at most: a 429 stops a run for good, so queue
     # rather than risk the rate limit (this adds latency, never calls).
     max_inflight: Annotated[int, Field(ge=1, le=64)] = 4

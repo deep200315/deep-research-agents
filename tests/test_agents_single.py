@@ -124,3 +124,35 @@ def test_stepwise_single_agent_researches_each_part_in_order(tmp_path: Path) -> 
     assert result.draft_claims, "every part's claims are merged into the answer"
     assert result.usage.requests <= result.budget.max_requests
     assert result.usage.tool_calls <= result.budget.max_tool_calls
+
+
+def test_ensemble_merges_attempts_without_repeats_or_conflicts(tmp_path: Path) -> None:
+    service, _, _, _ = make_service(tmp_path, single_style="ensemble", ensemble_k=2)
+    result = asyncio.run(service.run(QUESTION, Mode.SINGLE))
+
+    texts = [c.text for c in result.draft_claims]
+    assert texts, "the attempts' claims are merged into the answer"
+    assert len({" ".join(t.lower().split()) for t in texts}) == len(texts)  # no repeats
+    assert result.budget.max_requests == 40 * 2  # every attempt gets the one-shot budget
+    assert result.usage.requests <= result.budget.max_requests
+
+
+def test_merge_attempts_drops_repeats_and_numeric_conflicts() -> None:
+    from app.core.agents.ensemble import merge_attempts
+    from app.schemas.research import Citation, Claim
+
+    def claim(i: int, text: str) -> Claim:
+        cite = Citation(
+            chunk_id="doc-one#0001", doc_id="doc-one", title="T", url="https://example.org/d"
+        )
+        return Claim(id=f"c{i}", text=text, citations=[cite])
+
+    first = [claim(1, "KYC is updated every two years for high risk customers.")]
+    second = [
+        claim(1, "For high risk customers KYC is updated every two years."),  # repeat
+        claim(2, "KYC is updated every ten years for high risk customers."),  # conflict
+        claim(3, "Records are kept for five years after the account closes."),  # new
+    ]
+    merged = merge_attempts([first, second])
+    assert [c.text for c in merged] == [first[0].text, second[2].text]
+    assert [c.id for c in merged] == ["c1", "c2"]
