@@ -11,6 +11,7 @@ from app.config import Settings
 from app.core.agents.citation import check_claims
 from app.core.agents.context import Allowance, RunState, citation_share
 from app.core.agents.lead import run_multi
+from app.core.agents.rescue import rescue
 from app.core.agents.single import run_single
 from app.core.llm.models import ModelFactory, Role
 from app.core.retrieval.base import ResearchTools
@@ -18,6 +19,7 @@ from app.core.tracing import Tracing
 from app.schemas.research import (
     AnswerDrafted,
     Budget,
+    ClaimCheck,
     ClaimChecked,
     Mode,
     ResearchEvent,
@@ -103,18 +105,19 @@ class ResearchService:
             draft = outcome.claims
             await state.emit(AnswerDrafted(run_id=state.run_id, t=state.t(), claims=draft))
 
-            kept, checks, usage = draft, [], outcome.usage
+            checks: list[ClaimCheck] = []
+            kept, usage = draft, outcome.usage
             if self.settings.citation_check:
                 found, cite_usage = await check_claims(state, draft, cite_share)
                 usage = usage.plus(cite_usage)
                 if found is not None:
-                    checks = found
+                    rescued, checks = await rescue(state, draft, found)
                     kept = [
                         c
-                        for c, k in zip(draft, checks, strict=True)
+                        for c, k in zip(rescued, checks, strict=True)
                         if k.verdict != Verdict.UNSUPPORTED
                     ]
-                    for claim, check in zip(draft, checks, strict=True):
+                    for claim, check in zip(rescued, checks, strict=True):
                         await state.emit(
                             ClaimChecked(run_id=state.run_id, t=state.t(), claim=claim, check=check)
                         )

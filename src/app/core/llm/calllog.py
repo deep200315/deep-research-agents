@@ -39,6 +39,7 @@ class HttpFacts:
     response_body: Any = None
     tokens: Tokens | None = None
     usage_error: str | None = None
+    fingerprint: str | None = None  # the backend build; a change can change the answers
     rate_limit: dict[str, str] = field(default_factory=dict)  # x-ratelimit-remaining-* headers
 
 
@@ -106,6 +107,10 @@ def _finish(handle: RecordedCall, scope: CallScope) -> None:
         call.set_http_status(facts.status)
     if facts.request_id:
         call.set_request_id(facts.request_id)
+    if facts.fingerprint:
+        scope.run.log(
+            "debug", "system_fingerprint", call_id=call.call_id, fingerprint=facts.fingerprint
+        )
     if facts.rate_limit:
         scope.run.log("debug", "rate_limit", call_id=call.call_id, **facts.rate_limit)
     if facts.usage_error:

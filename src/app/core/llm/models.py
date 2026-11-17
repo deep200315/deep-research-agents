@@ -75,6 +75,8 @@ class BudgetedTransport(httpx2.AsyncBaseTransport):
                 if name.lower().startswith("x-ratelimit-remaining")
             }
             facts.response_body = _json_or_text(response.content)
+            if isinstance(facts.response_body, dict):
+                facts.fingerprint = facts.response_body.get("system_fingerprint")
             if response.status_code == 200:
                 try:
                     facts.tokens = tokens_from_chat(facts.response_body)
@@ -222,7 +224,14 @@ class ModelFactory:
             inner = OpenAIChatModel(
                 self.deployment(role),
                 provider=OpenAIProvider(openai_client=self.client(role)),
-                settings=ModelSettings(temperature=self.settings.llm_temperature),
+                settings=ModelSettings(
+                    temperature=self.settings.llm_temperature,
+                    **(
+                        {"seed": self.settings.llm_seed}
+                        if self.settings.llm_seed is not None
+                        else {}
+                    ),
+                ),
             )
         deployment = self.deployment(role)
         gate = None

@@ -59,3 +59,15 @@ def test_real_models_run_at_temperature_zero_by_default() -> None:
     from app.config import Settings
 
     assert Settings().llm_temperature == 0.0
+
+
+def test_rescue_recites_only_when_a_passage_states_the_claim_with_the_same_polarity() -> None:
+    from app.core.agents.rescue import states
+
+    passage = (
+        "Banks shall update KYC every two years for high risk customers. "
+        "Pool accounts are not allowed."
+    )
+    assert states("Banks update KYC every two years for high risk customers.", passage)
+    assert not states("Banks update KYC every five years for high risk customers.", passage)
+    assert not states("Pool accounts are allowed.", passage)

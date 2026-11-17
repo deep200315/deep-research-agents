@@ -61,6 +61,8 @@ class Settings(BaseSettings):
     llm_timeout_s: Annotated[float, Field(gt=0)] = 120.0
     # 0 makes answers repeatable: the same question gave right and wrong answers in different runs.
     llm_temperature: Annotated[float, Field(ge=0, le=2)] = 0.0
+    # Best-effort repeatability: Azure OpenAI reuses the same sampling for the same seed.
+    llm_seed: int | None = 7
     # Real requests in flight per deployment, at most: a 429 stops a run for good, so queue
     # rather than risk the rate limit (this adds latency, never calls).
     max_inflight: Annotated[int, Field(ge=1, le=64)] = 4

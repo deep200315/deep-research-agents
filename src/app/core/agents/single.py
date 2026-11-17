@@ -38,6 +38,7 @@ from app.core.llm.models import Role
 from app.schemas.research import Claim, PlanMade, ResearchPlan
 
 History = list[ModelMessage]
+ADDER_K = 3  # passages searched again, per unanswered part and tool, before the revise pass
 
 
 def _compact_part(part: ModelRequestPart, question: str) -> ModelRequestPart:
@@ -125,6 +126,12 @@ async def run_single(state: RunState, allowance: Allowance) -> Outcome:
         parts = [t.objective for t in plan.subtasks]
         missing = uncovered(parts, [d.text for d in answered.output.claims])
         if missing or len(claims) < len(parts):  # a complete answer needs no second pass
+            for part in missing or parts:  # search again for the parts still unanswered
+                for hits in (
+                    await state.tools.web_search(part, k=ADDER_K),
+                    await state.tools.graph_rag(part, k=ADDER_K),
+                ):
+                    await deps.record("web_search", part, hits)
             revised = await write_up(
                 state,
                 deps,
