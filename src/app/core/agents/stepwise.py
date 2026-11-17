@@ -18,11 +18,30 @@ from app.core.agents.outputs import DraftClaim, SubQuestions, SubtaskDraft
 from app.core.agents.subagent import run_subagent
 from app.core.agents.text import default_queries, merge_claims
 from app.core.llm.models import Role
-from app.schemas.research import Claim, PlanMade, ResearchPlan, SubagentReport, SubTask, Usage
+from app.schemas.research import (
+    Budget,
+    Claim,
+    PlanMade,
+    ResearchPlan,
+    SubagentReport,
+    SubTask,
+    Usage,
+)
 
 PLAN = Allowance(requests=2, tool_calls=0, tokens=8_000)  # the planning call's share
 KNOWN_CLAIMS = 6  # earlier findings passed to the next part
 STEPWISE_MAX_CLAIMS = 12
+# Four runs showed most parts ending "budget" (an even split of the one-shot budget left each part
+# about 21k tokens): a stepwise answer gets this multiple, so every part has room to finish.
+BUDGET_FACTOR = 2
+
+
+def scaled(budget: Budget) -> Budget:
+    return Budget(
+        max_requests=budget.max_requests * BUDGET_FACTOR,
+        max_tool_calls=budget.max_tool_calls * BUDGET_FACTOR,
+        max_tokens=budget.max_tokens * BUDGET_FACTOR,
+    )
 
 
 def _known(reports: list[SubagentReport]) -> str:

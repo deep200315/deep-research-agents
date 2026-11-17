@@ -13,7 +13,7 @@ from app.core.agents.context import Allowance, RunState, citation_share
 from app.core.agents.lead import run_multi
 from app.core.agents.rescue import rescue
 from app.core.agents.single import run_single
-from app.core.agents.stepwise import run_stepwise
+from app.core.agents.stepwise import run_stepwise, scaled
 from app.core.llm.models import ModelFactory, Role
 from app.core.retrieval.base import ResearchTools
 from app.core.tracing import Tracing
@@ -60,6 +60,8 @@ class ResearchService:
         """Answer one question. Emits events in order and ends with RunFinished, or RunFailed
         before re-raising (budget and provider-stop errors from the real-model path included)."""
         budget = budget or self.default_budget()
+        if mode == Mode.SINGLE and self.settings.single_style == "stepwise":
+            budget = scaled(budget)
         state = RunState(
             run_id=str(uuid4()),
             question=question,
