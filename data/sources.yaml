@@ -562,3 +562,35 @@ sources:
   title: Rationalisation of periodicity of KYC review for FPIs
   issued_on: 2026-10-30
   reference: HO/19/34/14(10)2026-AFD-POD3/I/24814/2026
+
+# --- Overseas investment and AIFs (added 2026-11-17): the FEMA Overseas Investment Rules and
+# Regulations 2022, RBI's consolidated Master Direction on Overseas Investment, and SEBI's Master
+# Circular for AIFs (the version updated on 2026-11-05).
+- doc_id: fema-oi-rules-2022
+  url: https://www.rbi.org.in/scripts/bs_viewcontent.aspx?Id=5087
+  publisher: rbi
+  kind: regulation
+  title: Foreign Exchange Management (Overseas Investment) Rules, 2022
+  issued_on: 2022-08-22
+  reference: G.S.R. 646(E)
+- doc_id: fema-oi-regulations-2022
+  url: https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12380&Mode=0
+  publisher: rbi
+  kind: regulation
+  title: Foreign Exchange Management (Overseas Investment) Regulations, 2022
+  issued_on: 2022-08-22
+  reference: FEMA 400/2022-RB
+- doc_id: rbi-md-overseas-investment
+  url: https://www.rbi.org.in/Scripts/NotificationUser.aspx?Id=12710&Mode=0
+  publisher: rbi
+  kind: master_direction
+  title: Master Direction - Overseas Investment (Updated as on April 01, 2026)
+  issued_on: 2024-07-24
+  reference: RBI/FED/2024-25/121 FED Master Direction No.15/2024-25
+- doc_id: sebi-mc-aif-2026
+  url: https://www.sebi.gov.in/sebi_data/attachdocs/nov-2026/1793875212889.pdf
+  publisher: sebi
+  kind: master_circular
+  title: Master Circular for Alternative Investment Funds (AIFs) (updated November 05, 2026)
+  issued_on: 2026-06-03
+  reference: HO/19/34/11(6)2025-AFD-POD1/I/12928/2026

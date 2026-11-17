@@ -240,6 +240,22 @@ def eval_gate(
         raise typer.Exit(1)
 
 
+@app.command("retrieval-eval")
+def retrieval_eval() -> None:
+    """The free search test: each search method against the study's gold passages (no calls)."""
+    from app.core.evals.retrieval import run_retrieval_eval
+
+    typer.echo(f"logged to {run_retrieval_eval(get_settings())}")
+
+
+@app.command("retrieval-scorecard")
+def retrieval_scorecard(run: str) -> None:
+    """The search-test table for EVALS.md, from results/retrieval/<run>."""
+    from app.core.evals.retrieval import retrieval_table
+
+    typer.echo(retrieval_table(ROOT / "results" / "retrieval" / run))
+
+
 @app.command("eval-scorecard")
 def eval_scorecard(
     run_id: Annotated[str, typer.Argument()] = "3eb86321-4c31-4204-8bd2-ccfcbb97dc1f",

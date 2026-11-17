@@ -14,6 +14,7 @@ from typing import Any, cast
 from qdrant_client import QdrantClient
 from qdrant_client.models import Distance, PointStruct, VectorParams
 
+from app.core.retrieval.dense import Embedder
 from app.core.retrieval.embed import HashingEmbedder
 from app.schemas.corpus import Chunk, DocumentRecord, HitSource, SearchHit
 
@@ -29,8 +30,17 @@ def _hit(payload: dict[str, Any] | None, score: float) -> SearchHit:
 
 
 class VectorIndex:
-    def __init__(self, embedder: HashingEmbedder | None = None, path: Path | None = None) -> None:
-        self.embedder = embedder or HashingEmbedder()
+    def __init__(
+        self,
+        embedder: Embedder | None = None,
+        path: Path | None = None,
+        *,
+        with_title: bool = False,
+    ) -> None:
+        """`with_title`: embed each chunk with its document's title in front (the hybrid setup;
+        the hashing setup embeds the chunk text alone, as the 2026-11-03 study ran)."""
+        self.embedder: Embedder = embedder or HashingEmbedder()
+        self._with_title = with_title
         self._client = QdrantClient(path=str(path)) if path else QdrantClient(location=":memory:")
         if not self._client.collection_exists(COLLECTION):
             self._client.create_collection(
@@ -43,8 +53,12 @@ class VectorIndex:
         by_id = {d.doc_id: d for d in docs}
         n = 0
         for batch in batched(chunks, 512):
+            texts = [
+                f"{by_id[c.doc_id].title}\n{c.text}" if self._with_title else c.text for c in batch
+            ]
+            vectors = self.embedder.embed_passages(texts)
             points = []
-            for c in batch:
+            for c, vector in zip(batch, vectors, strict=True):
                 doc = by_id[c.doc_id]
                 payload = {
                     "chunk_id": c.chunk_id,
@@ -53,17 +67,19 @@ class VectorIndex:
                     "url": str(doc.url),
                     "text": c.text,
                 }
-                vector = self.embedder.embed(c.text)
                 points.append(PointStruct(id=_point_id(c.chunk_id), vector=vector, payload=payload))
             self._client.upsert(COLLECTION, points=points)
             n += len(points)
         return n
 
+    def _text(self, chunk: Chunk, doc: DocumentRecord) -> str:
+        return f"{doc.title}\n{chunk.text}" if self._with_title else chunk.text
+
     def search(
         self, query: str, k: int = 5, chunk_ids: Collection[str] | None = None
     ) -> list[SearchHit]:
         """Top-k chunks by cosine similarity, optionally only among `chunk_ids`."""
-        vec = self.embedder.embed(query)
+        vec = self.embedder.embed_query(query)
         if k <= 0 or not any(vec):
             return []
         if chunk_ids is None:

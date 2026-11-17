@@ -69,11 +69,18 @@ class FixtureStudy(Frozen):
     bounds: list[Bound]
 
 
+class SearchTest(Frozen):
+    run: str  # results/retrieval/<run>: EVALS.md's search-test table must equal its table
+    min_all_found: Annotated[float, Field(ge=0, le=1)]  # the default method's floor
+    why: str
+
+
 class Thresholds(Frozen):
     tolerance: Annotated[float, Field(ge=0)]
     scorecard_run_id: str  # whose results table EVALS.md must hold, exactly as generated
     committed: list[CommittedStudy]
     fixture: FixtureStudy
+    search_test: SearchTest | None = None
 
     @classmethod
     def load(cls, path: Path) -> "Thresholds":
@@ -268,6 +275,7 @@ def run_fixture_study(workdir: Path, root: Path = ROOT) -> tuple[StudyReport, Pa
         llm_provider="fake",
         hard_limit=0,
         log_payloads=False,
+        retrieval="v1",  # the fixed expected numbers were measured on v1, offline
     )
     shutil.copytree(fixtures / "corpus", settings.corpus_dir)
     shutil.copytree(fixtures / "questions", settings.questions_dir)
@@ -305,6 +313,31 @@ def run_fixture_study(workdir: Path, root: Path = ROOT) -> tuple[StudyReport, Pa
     return report, settings.runs_dir / EXPERIMENT / report.run_id
 
 
+def search_test_checks(test: SearchTest, root: Path) -> list[Check]:
+    """The committed search test: its table in EVALS.md is the generated one, and the default
+    method finds every gold source in the top 10 for at least the floor's share of questions."""
+    from app.core.evals.retrieval import embedded_table, per_question, retrieval_table
+
+    run_dir = root / "results" / "retrieval" / test.run
+    table = retrieval_table(run_dir)
+    found = per_question(run_dir)["hybrid-reranked"]
+    share = sum(m["all@10"] for m in found.values()) / len(found)
+    return [
+        Check(
+            name="EVALS.md search-test table = generated",
+            ok=embedded_table(root / "EVALS.md") == table,
+            detail="identical"
+            if embedded_table(root / "EVALS.md") == table
+            else "differs: regenerate it with `uv run dra retrieval-scorecard`",
+        ),
+        Check(
+            name=f"search test {test.run[:15]}: all sources in top 10 >= {test.min_all_found}",
+            ok=share >= test.min_all_found,
+            detail=f"{share:.3f} ({test.why})",
+        ),
+    ]
+
+
 def gate(thresholds: Thresholds, root: Path = ROOT, *, write_expected: bool = False) -> list[Check]:
     checks: list[Check] = []
     for study in thresholds.committed:
@@ -335,6 +368,8 @@ def gate(thresholds: Thresholds, root: Path = ROOT, *, write_expected: bool = Fa
             else "differs: regenerate it with `uv run dra eval-scorecard`",
         )
     )
+    if thresholds.search_test is not None:
+        checks += search_test_checks(thresholds.search_test, root)
     with tempfile.TemporaryDirectory() as tmp:
         report, run_dir = run_fixture_study(Path(tmp), root)
         expected_path = root / thresholds.fixture.expected

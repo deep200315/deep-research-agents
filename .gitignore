@@ -22,3 +22,5 @@ data/llm_ledger.lock
 runs/
 .coverage
 data/study/local/
+data/models/
+data/index/

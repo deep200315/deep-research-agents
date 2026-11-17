@@ -1,0 +1,66 @@
+{
+  "schema_version": "1.0",
+  "run_id": "20261117T122903Z-retrieval-5a6a",
+  "project": "06-deep-research-agents",
+  "experiment": "retrieval",
+  "command": [
+    "/Users/deeptanushkapaka/Downloads/nvidia-portfolio/06-deep-research-agents/.venv/bin/dra",
+    "retrieval-eval"
+  ],
+  "started_at": "2026-11-17T12:29:03.926129Z",
+  "ended_at": "2026-11-17T12:33:37.035181Z",
+  "status": "succeeded",
+  "git": {
+    "commit": "763845d847cee17ce4c92d8b878e8da96f121cb1",
+    "dirty": true
+  },
+  "config": {
+    "k": 10,
+    "methods": [
+      "v1-bm25",
+      "v1-graph",
+      "dense",
+      "graph-dense",
+      "hybrid-fused",
+      "hybrid-reranked"
+    ],
+    "dense_model": "BAAI/bge-small-en-v1.5",
+    "reranker_model": "Xenova/ms-marco-MiniLM-L-6-v2",
+    "retrieval_candidates": 50,
+    "rerank_top": 30,
+    "rerank_min_score": -2.0,
+    "corpus_documents": 73,
+    "corpus_chunks": 5551
+  },
+  "config_sha256": "73cb2733d23fd0f94ff168e0f32b613f1af6f0d83efd5a6eec3f3acc4ea704dc",
+  "seed": 0,
+  "dataset": {
+    "name": "dra-questions",
+    "version": "part1+part2",
+    "sha256": "fdf0d5058ab420ec5479e6b94beb67b9d16fe784a8818f7ac9d7864f2d37a491",
+    "item_count": 100
+  },
+  "models": {},
+  "prices": null,
+  "budget": {
+    "hard_limit": 0,
+    "ledger_path": null,
+    "ledger_before": null,
+    "ledger_after": null,
+    "note": "search only: no model calls"
+  },
+  "environment": {
+    "os": "macOS-27.0-arm64-arm-64bit",
+    "python": "3.12.16",
+    "cpu": "Apple M6",
+    "gpus": [],
+    "image": null,
+    "image_digest": null,
+    "dph": null,
+    "instance_id": null
+  },
+  "log_payloads": false,
+  "error": null,
+  "backfilled": false,
+  "nulls": []
+}

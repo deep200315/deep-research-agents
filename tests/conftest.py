@@ -41,6 +41,9 @@ def _isolated_settings(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     for name in list(os.environ):
         if name.startswith(("DRA_", "AZURE_")):
             monkeypatch.delenv(name)
+    # The offline v1 search: the hybrid search's models are a download (its own tests use
+    # stand-in embedders and re-rankers instead).
+    monkeypatch.setenv("DRA_RETRIEVAL", "v1")
     monkeypatch.setitem(Settings.model_config, "env_file", None)
     yield
 

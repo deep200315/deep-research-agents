@@ -32,7 +32,7 @@ and `test_study_report.py`.
 | Set | Size | Source | Licence | Version (sha256) | Built |
 | --- | --- | --- | --- | --- | --- |
 | Study questions | 100: 34 independent, 34 partial, 32 strong; 50 RBI, 50 SEBI | `data/study/questions/part1.jsonl` (RBI), `part2.jsonl` (SEBI), over the 69-document corpus | Our own questions and answers. SEBI passages are quoted with the source named. RBI passages are located, not quoted, per RBI's terms. | `part1` `19e203c4…` (committed, located), `part1.verbatim` `c0aa3896…` (local; what the study read), `part2` `30c454e9…`; run manifest dataset hash `380c4860…` | see below |
-| Corpus | 69 documents (40 RBI HTML pages, 29 SEBI PDFs), 5,242 chunks | `data/sources.yaml`, fetched 2026-11-03 | Not redistributed: raw and text stay local; URLs and hashes are committed | `data/corpus/manifest.jsonl` `1ea756ce…`, one sha256 per document | `make corpus` |
+| Corpus | 69 documents (40 RBI HTML pages, 29 SEBI PDFs), 5,242 chunks, for the study; 73 documents and 5,551 chunks since 2026-11-17 (the search test) | `data/sources.yaml`, fetched 2026-11-03 | Not redistributed: raw and text stay local; URLs and hashes are committed | `data/corpus/manifest.jsonl` `1ea756ce…`, one sha256 per document | `make corpus` |
 | Fixture set (offline gate) | 6 synthetic documents, 9 questions (3 per level) | `evals/fixtures/` | Ours, fictional regulator | `questions/fixture.jsonl` `6df2f1c2…`, `corpus/manifest.jsonl` `f977c3eb…` | Written for the gate |
 
 How the study questions were built: written for this project from the corpus texts, one half per
@@ -104,6 +104,43 @@ Also from this run:
 The 10-question pilot (`a8cf7b81-687b-44e1-b910-133b97b46680`, 24-request budget) is superseded by
 this run and kept only as a record; the gate re-scores it too.
 
+### Search test (no model calls)
+
+Run `20261117T122903Z-retrieval-5a6a` (`dra retrieval-eval`, committed in
+[`results/retrieval/`](results/retrieval/)), 2026-11-17, on the 73-document corpus. Each of the
+100 study questions is searched with the question itself and each of its sub-questions, the
+queries an agent would send. A gold source is found at k when a chunk in the top k of any of those
+queries is from its document and covers its passage, the rule citation recall uses. Recall is the
+share of a question's sources found; "all sources" counts the questions whose every source is
+found; MRR@10 is 1 / the best rank of any gold source. Intervals are 95% bootstrap intervals over
+questions (2,000 resamples, seed 0), paired by question for the difference rows. The default is
+what the agents get since 2026-11-17: hybrid search re-ranked by the cross-encoder, leaving out
+passages it scores below -2 (calibrated the same day: every study question's best passage scores
+0.33 or more, and 9 of 10 off-topic probes score below -2).
+
+<!-- retrieval:begin -->
+| Method | n | Recall@5 (95% CI) | Recall@10 (95% CI) | All sources in top 10 (95% CI) | MRR@10 | Run |
+| --- | --- | --- | --- | --- | --- | --- |
+| v1 keyword search (BM25) | 100 | 85.7% [81.2%, 89.6%] | 92.8% [89.5%, 95.6%] | 78.0% [70.0%, 86.0%] | 0.944 | 20261117T122903Z-retrieval-5a6a |
+| v1 graph search (hashing vectors + graph) | 100 | 70.4% [64.3%, 76.5%] | 76.7% [70.4%, 82.4%] | 54.0% [44.0%, 64.0%] | 0.846 | 20261117T122903Z-retrieval-5a6a |
+| Dense vectors (bge-small-en-v1.5) | 100 | 84.9% [80.0%, 89.3%] | 91.2% [87.2%, 94.5%] | 76.0% [67.0%, 84.0%] | 0.919 | 20261117T122903Z-retrieval-5a6a |
+| Graph search on dense vectors | 100 | 84.7% [79.7%, 89.2%] | 91.4% [87.5%, 94.7%] | 77.0% [68.0%, 85.0%] | 0.919 | 20261117T122903Z-retrieval-5a6a |
+| Hybrid: BM25 + dense, rank fusion | 100 | 88.4% [84.6%, 91.9%] | 93.5% [90.5%, 96.2%] | 79.0% [70.0%, 87.0%] | 0.968 | 20261117T122903Z-retrieval-5a6a |
+| Hybrid + cross-encoder re-rank (default) | 100 | 91.2% [87.8%, 94.2%] | 96.0% [93.6%, 98.0%] | 86.0% [79.0%, 92.0%] | 0.965 | 20261117T122903Z-retrieval-5a6a |
+| Default minus v1 keyword search: Recall@5 | 100 paired | +5.6% [+2.3%, +9.1%] | | | | 20261117T122903Z-retrieval-5a6a |
+| Default minus v1 keyword search: All sources in top 10 | 100 paired | +8.0% [+1.0%, +16.0%] | | | | 20261117T122903Z-retrieval-5a6a |
+<!-- retrieval:end -->
+
+What it says:
+- **The graph tool was the weak one.** v1's graph search found every source for 54 of 100
+  questions; on dense vectors it finds 77, and the re-ranked hybrid 86.
+- **Re-ranking adds most of the gain over keyword search** (79% fused, 86% re-ranked), and the
+  gain is on questions whose parts depend on each other; independent ones were already found.
+- **Search is not the main reason answers are wrong.** Asked with the study's own questions, even
+  v1's keyword search finds every source for 78 questions, while the agents answered 40%
+  (single) and 35% (multi) correctly. The answers' accuracy with the new search is not measured
+  yet (below).
+
 ## Not yet measured
 
 | What | Needs | Real calls |
@@ -113,6 +150,7 @@ this run and kept only as a record; the gate re-scores it too.
 | Budget sensitivity: both arms at 80 requests per answer | Owner's approval | ceiling 16,200 |
 | A second answering model family (e.g. DeepSeek-V4-Pro or gpt-6.1-sol for every research role) | Owner's approval | ceiling 8,200 |
 | Run-to-run variance: the same study repeated | Owner's approval | ceiling 8,200 per repeat |
+| Answer accuracy with the hybrid search, the four added documents and the same-entity citing rule | A re-run of the study (100 questions x 2 arms) or a 30-question subset; the owner's approval of the call count | about 3,600 for the full study (the 2026-11-03 run used 3,643); about 1,100 for 30 questions |
 | Cost per answer | Azure prices (`DRA_MODEL_PRICES`) from the owner | 0 |
 
 ## Reproduce

@@ -24,8 +24,10 @@ from opentelemetry.sdk.trace.export import (
 )
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 from opentelemetry.trace import StatusCode, Tracer, format_span_id, format_trace_id
+from pydantic import SecretStr
 from pydantic_ai.capabilities.instrumentation import Instrumentation
 from pydantic_ai.models.instrumented import InstrumentationSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from runlog.core.redact import Redactor
 
 from app.config import Settings
@@ -82,11 +84,31 @@ class JsonlSpanExporter(SpanExporter):
         return SpanExportResult.SUCCESS
 
 
+class LangfuseKeys(BaseSettings):
+    """The project keys `make env` writes into ../00-observability/.env."""
+
+    model_config = SettingsConfigDict(env_prefix="LANGFUSE_INIT_PROJECT_", extra="ignore")
+
+    public_key: str | None = None
+    secret_key: SecretStr | None = None
+
+
+def langfuse_keys(settings: Settings) -> tuple[str, SecretStr] | None:
+    """The settings' own keys, else the ones in `langfuse_env_file`; None unless both exist."""
+    public, secret = settings.langfuse_public_key, settings.langfuse_secret_key
+    env = settings.langfuse_env_file
+    if not (public and secret) and env is not None and env.is_file():
+        keys = LangfuseKeys(_env_file=env)
+        public, secret = keys.public_key, keys.secret_key
+    return (public, secret) if public and secret and secret.get_secret_value() else None
+
+
 def langfuse_target(settings: Settings) -> tuple[str, dict[str, str]] | None:
     """Langfuse's OTLP/HTTP endpoint and auth header, or None unless both keys are set."""
-    if not (settings.langfuse_public_key and settings.langfuse_secret_key):
+    keys = langfuse_keys(settings)
+    if keys is None:
         return None
-    pair = f"{settings.langfuse_public_key}:{settings.langfuse_secret_key.get_secret_value()}"
+    pair = f"{keys[0]}:{keys[1].get_secret_value()}"
     token = base64.b64encode(pair.encode()).decode()
     endpoint = f"{settings.langfuse_host.rstrip('/')}/api/public/otel/v1/traces"
     return endpoint, {"Authorization": f"Basic {token}"}

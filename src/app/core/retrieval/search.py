@@ -54,7 +54,7 @@ class LocalCorpusSearch:
         top = heapq.nlargest(max(k, 0), scores.items(), key=lambda item: item[1])
         return [(self._chunks[i], score) for i, score in top]
 
-    async def search(self, query: str, k: int = 5) -> list[SearchHit]:
+    def hits(self, query: str, k: int = 5) -> list[SearchHit]:
         hits = []
         for c, score in self._rank(query, k):
             doc = self._docs[c.doc_id]
@@ -70,3 +70,6 @@ class LocalCorpusSearch:
                 )
             )
         return hits
+
+    async def search(self, query: str, k: int = 5) -> list[SearchHit]:
+        return self.hits(query, k)

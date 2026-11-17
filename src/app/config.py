@@ -33,6 +33,18 @@ class Settings(BaseSettings):
 
     # Retrieval backends. Local implementations are the defaults; the others need the owner's OK.
     embedder: Literal["hash"] = "hash"
+    # "hybrid": BM25 and a real embedding model fused, then a cross-encoder re-ranks (the
+    # default since 2026-11-17). "v1": BM25 and the hashing embedder, as the 2026-11-03 study ran.
+    retrieval: Literal["v1", "hybrid"] = "hybrid"
+    dense_model: str = "BAAI/bge-small-en-v1.5"
+    # None: fused order without re-ranking.
+    reranker_model: str | None = "Xenova/ms-marco-MiniLM-L-6-v2"
+    retrieval_candidates: Annotated[int, Field(ge=5, le=200)] = 50
+    rerank_top: Annotated[int, Field(ge=5, le=100)] = 30
+    # Re-ranked passages scoring below this are dropped, so an agent sees "nothing found" rather
+    # than unrelated text. Calibrated 2026-11-17: all 100 study questions' best passage scores
+    # >= 0.33; 9 of 10 off-topic probes score below -2 (the highest, -1.73).
+    rerank_min_score: float | None = -2.0
     graph_backend: Literal["memory", "neo4j"] = "memory"
     neo4j_uri: str | None = None
     neo4j_user: str = "neo4j"
@@ -77,9 +89,12 @@ class Settings(BaseSettings):
     log_payloads: bool = False
 
     # Tracing: spans always go to a local JSONL file; Langfuse only when both keys are set.
-    langfuse_host: str = "https://cloud.langfuse.com"
+    # The self-hosted Langfuse in ../00-observability is the default host; its project keys are
+    # read from `langfuse_env_file` when given (never copied here or logged).
+    langfuse_host: str = "http://localhost:3000"
     langfuse_public_key: str | None = None
     langfuse_secret_key: SecretStr | None = None
+    langfuse_env_file: Path | None = None
 
     @model_validator(mode="after")
     def _check(self) -> "Settings":

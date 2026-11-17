@@ -35,3 +35,11 @@ fixture:
     - {metric: comparison.all.n, min: 9, why: "both arms answered all 9 fixture questions"}
     - {metric: arm.single.all.errors, max: 0, why: "no failed answers"}
     - {metric: arm.multi.all.errors, max: 0, why: "no failed answers"}
+
+# The free search test (no model calls): EVALS.md's search-test table must equal
+# `dra retrieval-scorecard <run>`, and the default search must keep finding every gold source in the
+# top 10 for at least this share of the 100 questions (86% when measured).
+search_test:
+  run: 20261117T122903Z-retrieval-5a6a
+  min_all_found: 0.85
+  why: "hybrid + re-rank (min score -2) finds every gold source in the top 10 for 86 of 100 questions"

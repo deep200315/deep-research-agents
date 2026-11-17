@@ -4,6 +4,7 @@ import hashlib
 import math
 import re
 from collections import Counter
+from collections.abc import Sequence
 from functools import lru_cache
 from itertools import pairwise
 
@@ -50,3 +51,9 @@ class HashingEmbedder:
             vec[h % self.dim] += (1.0 + math.log(tf)) * (1.0 if h >> 63 else -1.0)
         norm = math.sqrt(sum(v * v for v in vec))
         return [v / norm for v in vec] if norm else vec
+
+    def embed_query(self, text: str) -> list[float]:
+        return self.embed(text)
+
+    def embed_passages(self, texts: Sequence[str]) -> list[list[float]]:
+        return [self.embed(t) for t in texts]

@@ -27,6 +27,9 @@ Citing rules:
 numbers exactly as the passage writes them.
 - Every claim lists the chunk_id of each passage you retrieved that states it. Never cite a \
 chunk_id you did not retrieve in this conversation, and never cite from memory.
+- A passage supports a claim only if it is about the same kind of entity and the same instrument \
+the question names: a mutual-fund limit is not an AIF limit, a bank rule is not an NBFC rule, and \
+an FPI rule is not an overseas-investment rule. Never stand a similar rule in for the one asked.
 - If the passages do not contain the answer, say "Not found" in the summary and return no claims \
 for that part. A missing answer is better than a guessed one."""
 

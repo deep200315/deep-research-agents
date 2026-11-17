@@ -1,0 +1,271 @@
+{
+  "schema_version": "1.0",
+  "run_id": "20261117T122903Z-retrieval-5a6a",
+  "experiment": "retrieval",
+  "bootstrap": {
+    "resamples": 2000,
+    "seed": 0,
+    "confidence": 0.95
+  },
+  "arms": [
+    {
+      "arm": "v1-bm25",
+      "n_items": 100,
+      "metrics": {
+        "recall@5": {
+          "mean": 0.8566666666666667,
+          "ci_low": 0.8104958333333333,
+          "ci_high": 0.9006708333333333,
+          "n": 100
+        },
+        "recall@10": {
+          "mean": 0.9281666666666666,
+          "ci_low": 0.8980000000000001,
+          "ci_high": 0.9576833333333332,
+          "n": 100
+        },
+        "all@10": {
+          "mean": 0.78,
+          "ci_low": 0.7,
+          "ci_high": 0.86,
+          "n": 100
+        },
+        "rr@10": {
+          "mean": 0.9441666666666667,
+          "ci_low": 0.9075,
+          "ci_high": 0.975,
+          "n": 100
+        }
+      },
+      "n_calls": 0,
+      "n_real_calls": 0,
+      "tokens": {
+        "input": 0,
+        "cached_input": 0,
+        "output": 0,
+        "reasoning": 0
+      },
+      "latency_ms": null,
+      "cost_usd": 0.0,
+      "cost_per_item_usd": 0.0,
+      "n_unpriced_calls": 0,
+      "n_errors": 0
+    },
+    {
+      "arm": "v1-graph",
+      "n_items": 100,
+      "metrics": {
+        "recall@5": {
+          "mean": 0.7041666666666667,
+          "ci_low": 0.6423208333333333,
+          "ci_high": 0.7626749999999999,
+          "n": 100
+        },
+        "recall@10": {
+          "mean": 0.7666666666666667,
+          "ci_low": 0.7066625,
+          "ci_high": 0.8226749999999998,
+          "n": 100
+        },
+        "all@10": {
+          "mean": 0.54,
+          "ci_low": 0.44,
+          "ci_high": 0.63,
+          "n": 100
+        },
+        "rr@10": {
+          "mean": 0.8461111111111111,
+          "ci_low": 0.7863888888888888,
+          "ci_high": 0.9033333333333333,
+          "n": 100
+        }
+      },
+      "n_calls": 0,
+      "n_real_calls": 0,
+      "tokens": {
+        "input": 0,
+        "cached_input": 0,
+        "output": 0,
+        "reasoning": 0
+      },
+      "latency_ms": null,
+      "cost_usd": 0.0,
+      "cost_per_item_usd": 0.0,
+      "n_unpriced_calls": 0,
+      "n_errors": 0
+    },
+    {
+      "arm": "dense",
+      "n_items": 100,
+      "metrics": {
+        "recall@5": {
+          "mean": 0.8488333333333334,
+          "ci_low": 0.7983333333333333,
+          "ci_high": 0.891675,
+          "n": 100
+        },
+        "recall@10": {
+          "mean": 0.9121666666666667,
+          "ci_low": 0.8758250000000002,
+          "ci_high": 0.9458333333333333,
+          "n": 100
+        },
+        "all@10": {
+          "mean": 0.76,
+          "ci_low": 0.68,
+          "ci_high": 0.84,
+          "n": 100
+        },
+        "rr@10": {
+          "mean": 0.9193333333333333,
+          "ci_low": 0.8736624999999999,
+          "ci_high": 0.9583333333333335,
+          "n": 100
+        }
+      },
+      "n_calls": 0,
+      "n_real_calls": 0,
+      "tokens": {
+        "input": 0,
+        "cached_input": 0,
+        "output": 0,
+        "reasoning": 0
+      },
+      "latency_ms": null,
+      "cost_usd": 0.0,
+      "cost_per_item_usd": 0.0,
+      "n_unpriced_calls": 0,
+      "n_errors": 0
+    },
+    {
+      "arm": "graph-dense",
+      "n_items": 100,
+      "metrics": {
+        "recall@5": {
+          "mean": 0.8468333333333333,
+          "ci_low": 0.7963291666666665,
+          "ci_high": 0.8908375,
+          "n": 100
+        },
+        "recall@10": {
+          "mean": 0.9141666666666667,
+          "ci_low": 0.8779958333333331,
+          "ci_high": 0.9473375,
+          "n": 100
+        },
+        "all@10": {
+          "mean": 0.77,
+          "ci_low": 0.69,
+          "ci_high": 0.85,
+          "n": 100
+        },
+        "rr@10": {
+          "mean": 0.9193333333333333,
+          "ci_low": 0.8736624999999999,
+          "ci_high": 0.9583333333333335,
+          "n": 100
+        }
+      },
+      "n_calls": 0,
+      "n_real_calls": 0,
+      "tokens": {
+        "input": 0,
+        "cached_input": 0,
+        "output": 0,
+        "reasoning": 0
+      },
+      "latency_ms": null,
+      "cost_usd": 0.0,
+      "cost_per_item_usd": 0.0,
+      "n_unpriced_calls": 0,
+      "n_errors": 0
+    },
+    {
+      "arm": "hybrid-fused",
+      "n_items": 100,
+      "metrics": {
+        "recall@5": {
+          "mean": 0.8843333333333334,
+          "ci_low": 0.8446625,
+          "ci_high": 0.9195041666666667,
+          "n": 100
+        },
+        "recall@10": {
+          "mean": 0.9353333333333333,
+          "ci_low": 0.9033291666666666,
+          "ci_high": 0.9623333333333334,
+          "n": 100
+        },
+        "all@10": {
+          "mean": 0.79,
+          "ci_low": 0.71,
+          "ci_high": 0.87,
+          "n": 100
+        },
+        "rr@10": {
+          "mean": 0.9683333333333333,
+          "ci_low": 0.9416666666666665,
+          "ci_high": 0.99,
+          "n": 100
+        }
+      },
+      "n_calls": 0,
+      "n_real_calls": 0,
+      "tokens": {
+        "input": 0,
+        "cached_input": 0,
+        "output": 0,
+        "reasoning": 0
+      },
+      "latency_ms": null,
+      "cost_usd": 0.0,
+      "cost_per_item_usd": 0.0,
+      "n_unpriced_calls": 0,
+      "n_errors": 0
+    },
+    {
+      "arm": "hybrid-reranked",
+      "n_items": 100,
+      "metrics": {
+        "recall@5": {
+          "mean": 0.9125,
+          "ci_low": 0.8789958333333333,
+          "ci_high": 0.944175,
+          "n": 100
+        },
+        "recall@10": {
+          "mean": 0.9598333333333333,
+          "ci_low": 0.9368333333333334,
+          "ci_high": 0.9798333333333333,
+          "n": 100
+        },
+        "all@10": {
+          "mean": 0.86,
+          "ci_low": 0.79,
+          "ci_high": 0.92,
+          "n": 100
+        },
+        "rr@10": {
+          "mean": 0.965,
+          "ci_low": 0.935,
+          "ci_high": 0.9851249999999993,
+          "n": 100
+        }
+      },
+      "n_calls": 0,
+      "n_real_calls": 0,
+      "tokens": {
+        "input": 0,
+        "cached_input": 0,
+        "output": 0,
+        "reasoning": 0
+      },
+      "latency_ms": null,
+      "cost_usd": 0.0,
+      "cost_per_item_usd": 0.0,
+      "n_unpriced_calls": 0,
+      "n_errors": 0
+    }
+  ],
+  "deltas": []
+}

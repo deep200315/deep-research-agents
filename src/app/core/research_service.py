@@ -83,7 +83,16 @@ class ResearchService:
     async def _run(
         self, state: RunState, mode: Mode, budget: Budget, started_at: datetime
     ) -> ResearchResult:
-        attrs = {"run_id": state.run_id, "question": state.question, "mode": mode.value}
+        attrs = {
+            "run_id": state.run_id,
+            "question": state.question,
+            "mode": mode.value,
+            # How Langfuse names, labels and shows this trace (ignored by the JSONL file).
+            "langfuse.trace.name": f"research · {mode.value}",
+            "langfuse.trace.input": state.question,
+            "langfuse.trace.tags": [mode.value, "fake" if self.models.fake else "real"],
+            "langfuse.trace.metadata.run_id": state.run_id,
+        }
         with self.tracing.tracer.start_as_current_span("research.run", attributes=attrs) as span:
             cite_share = citation_share(budget, self.settings.citation_check)
             arm_allowance = Allowance.of(budget).minus(cite_share)
@@ -120,7 +129,7 @@ class ResearchService:
                     "budget_exhausted": state.exhausted,
                 }
             )
-            return ResearchResult(
+            result = ResearchResult(
                 run_id=state.run_id,
                 question=state.question,
                 mode=mode,
@@ -139,6 +148,8 @@ class ResearchService:
                 started_at=started_at,
                 finished_at=datetime.now(UTC),
             )
+            span.set_attribute("langfuse.trace.output", result.answer)
+            return result
 
     async def stream(
         self, question: str, mode: Mode, *, budget: Budget | None = None

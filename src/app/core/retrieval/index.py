@@ -12,6 +12,7 @@ from app.config import Settings
 from app.core.retrieval.base import CorpusReader
 from app.core.retrieval.graph import GraphStore, InMemoryGraphStore, populate
 from app.core.retrieval.graphrag import GraphRAG
+from app.core.retrieval.hybrid import HybridSearch
 from app.core.retrieval.search import LocalCorpusSearch
 from app.core.retrieval.toolbox import Toolbox
 from app.core.retrieval.vector import VectorIndex
@@ -72,7 +73,36 @@ def load_graph(settings: Settings, corpus: CorpusReader) -> GraphStore:
 def load_toolbox(settings: Settings, corpus: CorpusReader) -> Toolbox:
     docs = corpus.documents()
     chunks = corpus.chunks()
-    vector = VectorIndex()
+    bm25 = LocalCorpusSearch(chunks, docs)
+    if settings.retrieval == "v1":
+        vector = VectorIndex()
+        vector.upsert(chunks, docs)
+        return Toolbox(corpus, bm25, GraphRAG(vector, load_graph(settings, corpus)))
+    hybrid, vector = load_hybrid(settings, corpus, bm25)
+    return Toolbox(corpus, hybrid, GraphRAG(vector, load_graph(settings, corpus)))
+
+
+def load_hybrid(
+    settings: Settings, corpus: CorpusReader, bm25: LocalCorpusSearch | None = None
+) -> tuple[HybridSearch, VectorIndex]:
+    """The hybrid search and its dense index (the models download once into data/models/)."""
+    from app.core.retrieval.dense import CrossEncoderReranker, FastEmbedder
+
+    docs = corpus.documents()
+    chunks = corpus.chunks()
+    models = settings.data_dir / "models"
+    embedder = FastEmbedder(settings.dense_model, models, settings.data_dir / "index")
+    vector = VectorIndex(embedder, with_title=True)
     vector.upsert(chunks, docs)
-    search = LocalCorpusSearch(chunks, docs)
-    return Toolbox(corpus, search, GraphRAG(vector, load_graph(settings, corpus)))
+    reranker = (
+        CrossEncoderReranker(settings.reranker_model, models) if settings.reranker_model else None
+    )
+    hybrid = HybridSearch(
+        bm25 or LocalCorpusSearch(chunks, docs),
+        vector,
+        reranker,
+        candidates=settings.retrieval_candidates,
+        rerank=settings.rerank_top,
+        min_score=settings.rerank_min_score,
+    )
+    return hybrid, vector

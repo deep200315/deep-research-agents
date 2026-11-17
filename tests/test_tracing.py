@@ -56,6 +56,27 @@ def test_langfuse_only_with_both_keys(tmp_path: Path) -> None:
     Tracing(settings).shutdown()  # builds the exporter; nothing was traced, so nothing is sent
 
 
+def test_langfuse_keys_come_from_the_observability_env_file(tmp_path: Path) -> None:
+    env = tmp_path / "observability.env"
+    env.write_text(
+        "LANGFUSE_INIT_PROJECT_PUBLIC_KEY=pk-lf-file\nLANGFUSE_INIT_PROJECT_SECRET_KEY=sk-lf-file\n"
+    )
+    target = langfuse_target(make_settings(tmp_path, langfuse_env_file=env))
+    assert target is not None
+    endpoint, headers = target
+    assert endpoint == "http://localhost:3000/api/public/otel/v1/traces"  # self-hosted default
+    assert (
+        headers["Authorization"] == "Basic " + base64.b64encode(b"pk-lf-file:sk-lf-file").decode()
+    )
+    own = make_settings(
+        tmp_path, langfuse_env_file=env, langfuse_public_key="pk-a", langfuse_secret_key="sk-b"
+    )
+    own_target = langfuse_target(own)
+    assert own_target is not None
+    assert own_target[1]["Authorization"].endswith(base64.b64encode(b"pk-a:sk-b").decode())
+    assert langfuse_target(make_settings(tmp_path, langfuse_env_file=tmp_path / "none")) is None
+
+
 def test_langfuse_keys_without_the_extra_fail_fast(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

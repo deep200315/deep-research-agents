@@ -25,8 +25,8 @@ data/sources.yaml ──► corpus ingester ──► data/corpus/{raw,text}/, m
                                              chunks.jsonl
                      ┌─────────────────────────────┼──────────────────────────────┐
                      ▼                             ▼                              ▼
-          Qdrant (local mode)          entity/citation graph             BM25 local search
-          hashing embeddings           in-memory | Neo4j                 (the web-search interface)
+          Qdrant (local mode)          entity/citation graph             hybrid local search: BM25
+          bge-small-en-v1.5 vectors    in-memory | Neo4j                 + vectors, fused, re-ranked
                      └──────────── Graph RAG ──────┘                              │
                                       ▼                                           ▼
                      Toolbox: graph_rag(query) · web_search(query) · read_chunk(id)
@@ -52,10 +52,10 @@ data/sources.yaml ──► corpus ingester ──► data/corpus/{raw,text}/, m
 | Layer | Where | What it does |
 | --- | --- | --- |
 | Corpus | `core/corpus/` | Fetches each source in `data/sources.yaml`: robots.txt per host, one request per host every 3 s, an honest user agent, a 60 MB per-file and 1 GB total cap, and a refusal (never a workaround) when a bot challenge comes back. Extracts HTML/PDF text, chunks it (750–1,500 characters at paragraph/sentence ends) and writes a manifest line per document with URL, fetch time, SHA-256, size and paths. |
-| Retrieval | `core/retrieval/` | Qdrant in local mode (in memory, built at start-up) over feature-hashing embeddings; BM25 over chunks as the web-search interface (`WebSearch`, local corpus only); regex entities (circular numbers, regulation titles, acronyms) in a graph of documents, chunks and entities, with REFERS_TO edges when one document cites another by number. Graph RAG = vector seeds → shared rare entities and cited documents → re-ranked hits. The graph sits behind a `GraphStore` interface: in-memory, the default and what every run here used; `Neo4jGraphStore` when `DRA_GRAPH_BACKEND=neo4j` (written, its test skipped without a server; no Neo4j server is installed, owner decision 2026-11-03). |
+| Retrieval | `core/retrieval/` | Since 2026-11-17 (`DRA_RETRIEVAL=hybrid`, the default): the web-search interface (`WebSearch`, local corpus only) is a hybrid search, BM25 and `BAAI/bge-small-en-v1.5` vectors (fastembed, on the CPU; each chunk embedded with its document's title, vectors cached in `data/index/`) fused by reciprocal rank, then the top 30 re-ranked by the `Xenova/ms-marco-MiniLM-L-6-v2` cross-encoder, dropping passages it scores below -2 so unrelated text never reaches an agent; the models download once into `data/models/`. `DRA_RETRIEVAL=v1` keeps the setup the 2026-11-03 study ran: Qdrant in local mode over feature-hashing embeddings and BM25; regex entities (circular numbers, regulation titles, acronyms) in a graph of documents, chunks and entities, with REFERS_TO edges when one document cites another by number. Graph RAG = vector seeds → shared rare entities and cited documents → re-ranked hits. The graph sits behind a `GraphStore` interface: in-memory, the default and what every run here used; `Neo4jGraphStore` when `DRA_GRAPH_BACKEND=neo4j` (written, its test skipped without a server; no Neo4j server is installed, owner decision 2026-11-03). |
 | Agents | `core/agents/`, `core/research_service.py` | PydanticAI agents. Multi: lead plans (clamped to 3–5 subtasks) → subagents run with `asyncio.gather`, each a separate `agent.run` with a fresh message history → the lead may run a second round for gaps or steps that needed earlier answers → the lead synthesises claims (citations to chunks not retrieved in this run are dropped) → the citation agent checks each claim against the cited chunk text. Single: one agent with the same tools and budget, a history processor that compacts tool results once seen, then the same citation check. |
 | Models | `core/llm/` | One `ModelFactory`. Fake (`FunctionModel` per role) by default; `azure` or any OpenAI-compatible server otherwise. Every real HTTP request takes one call from a file ledger before it is sent (`HARD_LIMIT`, default 0), the SDK's retries are off, and the first 401/403/429 stops the provider for good. |
-| Tracing | `core/tracing.py` | OpenTelemetry: a `research.run` span per answer, `lead.plan`, `subagent`, `lead.synthesize`, `citation.check`, and PydanticAI's own `invoke_agent`, `chat <model>` (with `gen_ai.usage.input_tokens`/`output_tokens`) and `execute_tool` spans, written to `data/traces/spans.jsonl`. An OTLP exporter to Langfuse switches on only when both Langfuse keys are set. |
+| Tracing | `core/tracing.py` | OpenTelemetry: a `research.run` span per answer, `lead.plan`, `subagent`, `lead.synthesize`, `citation.check`, and PydanticAI's own `invoke_agent`, `chat <model>` (with `gen_ai.usage.input_tokens`/`output_tokens`) and `execute_tool` spans, written to `data/traces/spans.jsonl`. An OTLP exporter to Langfuse switches on only when both Langfuse keys are set, given directly or read from `DRA_LANGFUSE_ENV_FILE` (the self-hosted Langfuse in `../00-observability`, `http://localhost:3000` by default); each trace is named, tagged single/multi and real/fake, and carries the question and the answer. |
 | Study | `core/study/`, `core/study_service.py` | Runs both arms on the questions, scores each answer and writes `results/study/<run_id>/` (`config.json`, `answers.jsonl`, `scores.jsonl`, `report.json`, `report.md`). |
 | API, UI | `api/v1/`, `web/` | FastAPI (ask, live SSE stream, runs with spans, study runs, questions, corpus, budget) and a React + TypeScript dashboard served at `/`. |
 
@@ -232,8 +232,8 @@ make install
 make corpus
 ```
 
-Fetches the 69 documents in `data/sources.yaml` (about 4 minutes at one request every 3 seconds;
-54 MB raw, 6.8 MB of text). A second run skips what is already there.
+Fetches the 73 documents in `data/sources.yaml` (about 4 minutes at one request every 3 seconds).
+A second run skips what is already there.
 
 ```bash
 make index
@@ -304,12 +304,15 @@ the results here with `uv run dra study import results/gpu/study/<run_id>`. Only
 
 ## Corpus and site terms
 
-69 documents: 40 RBI HTML pages from `www.rbi.org.in` (KYC, NBFC and bank credit including digital
+73 documents: 43 RBI HTML pages from `www.rbi.org.in` (KYC, NBFC and bank credit including digital
 lending, cards, NBFC scale-based regulation, payments, seven Monetary Policy Committee resolutions
-and three policy statements, five Annual Report 2025-26 chapters) and 29 SEBI PDFs (mutual funds,
-listing obligations and related-party transactions, T+1/T+0 settlement, stock brokers, foreign
-portfolio investors, the Annual Report 2025-26). 5,242 chunks; the graph has 3,548 entities and 23
-document-to-document citations.
+and three policy statements, five Annual Report 2025-26 chapters, and since 2026-11-17 the FEMA
+Overseas Investment Rules and Regulations 2022 and the Master Direction on Overseas Investment) and
+30 SEBI PDFs (mutual funds, listing obligations and related-party transactions, T+1/T+0 settlement,
+stock brokers, foreign portfolio investors, the Annual Report 2025-26, and since 2026-11-17 the
+Master Circular for AIFs as updated on 2026-11-05). 5,551 chunks; the graph has 3,710 entities and
+23 document-to-document citations. The 2026-11-03 study ran on the first 69 documents (5,242
+chunks); chunk ids are per document, so adding documents leaves its citations unchanged.
 
 - **RBI.** `rbidocs.rbi.org.in` answers every request with an F5 bot challenge, so its PDFs are not
   used. `www.rbi.org.in` serves its HTML pages to an honest client but not its robots.txt. RBI's
