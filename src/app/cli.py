@@ -122,6 +122,9 @@ def study_check() -> None:
 def study_run(
     name: Annotated[str, typer.Option(help="A name for this run.")] = "study",
     limit: Annotated[int | None, typer.Option(help="Only this many questions.")] = None,
+    question_id: Annotated[
+        list[str] | None, typer.Option("--question-id", help="Only these question ids.")
+    ] = None,
     mode: Annotated[list[Mode] | None, typer.Option(help="Arms to run (default both).")] = None,
     concurrency: Annotated[int, typer.Option(min=1, max=16)] = 4,
 ) -> None:
@@ -131,6 +134,7 @@ def study_run(
     config = StudyRunConfig(
         name=name,
         modes=mode or [Mode.SINGLE, Mode.MULTI],
+        question_ids=question_id,
         limit=limit,
         concurrency=concurrency,
         budget=Budget(

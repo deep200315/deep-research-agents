@@ -156,3 +156,16 @@ def merge_claims(question: str, claims: Iterable[DraftClaim], cap: int = 8) -> l
             merged[key] = c
     ranked = sorted(merged.values(), key=lambda c: -overlap(question, c.text))
     return ranked[:cap]
+
+
+_CALC_WORDS = re.compile(
+    r"(?i)\b(calculat\w*|compute\b|headroom|how much (?:more|less|can|could|would)|"
+    r"what (?:is|would be) the (?:total|sum|difference|ratio|percentage|amount)|in total|"
+    r"combined|convert\w*|per cent of|percentage of|how many times|difference between|"
+    r"at most how much|maximum (?:amount|permissible)|exceed by)\b"
+)
+
+
+def asks_calculation(task: str) -> bool:
+    """True when the task asks for arithmetic: sums, ratios, conversions, headroom."""
+    return bool(_CALC_WORDS.search(task))

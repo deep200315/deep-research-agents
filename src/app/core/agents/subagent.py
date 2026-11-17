@@ -9,7 +9,8 @@ from pydantic_ai.usage import RunUsage
 from app.core.agents import fake, prompts
 from app.core.agents.context import AgentDeps, Allowance, RunState, to_claims
 from app.core.agents.outputs import Findings
-from app.core.agents.tools import AGENT_TOOLS
+from app.core.agents.text import asks_calculation
+from app.core.agents.tools import AGENT_TOOLS, RESEARCH_TOOLS
 from app.core.agents.writeup import WRITE_UP, write_up
 from app.core.llm.models import Role
 from app.schemas.research import SubagentFinished, SubagentReport, SubTask
@@ -21,13 +22,14 @@ async def run_subagent(
     """Run one subtask. Out of budget -> error "budget", with the findings a write-up makes from
     the passages already seen (empty if none); a model that cannot produce valid output -> empty
     claims with that error."""
+    calc = asks_calculation(state.question) or asks_calculation(subtask.objective)
     agent = Agent(
         state.models.model(Role.SUBAGENT, fake.subagent),
         output_type=ToolOutput(Findings, name="submit_findings"),
-        instructions=prompts.subagent_instructions(),
+        instructions=prompts.subagent_instructions(calc),
         deps_type=AgentDeps,
         name=f"subagent-{subtask.id}",
-        tools=AGENT_TOOLS,
+        tools=AGENT_TOOLS if calc else RESEARCH_TOOLS,
         capabilities=[state.tracing.instrumentation()],
     )
     deps = AgentDeps(run=state, agent=subtask.id)

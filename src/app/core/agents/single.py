@@ -31,8 +31,8 @@ from app.core.agents.context import (
     to_claims,
 )
 from app.core.agents.outputs import Findings, Passage, SubQuestions, SubtaskDraft
-from app.core.agents.text import best_sentences, default_queries
-from app.core.agents.tools import AGENT_TOOLS, TOOL_NAMES
+from app.core.agents.text import asks_calculation, best_sentences, default_queries
+from app.core.agents.tools import AGENT_TOOLS, RESEARCH_TOOLS, TOOL_NAMES
 from app.core.agents.writeup import WRITE_UP, write_up
 from app.core.llm.models import Role
 from app.schemas.research import Claim, PlanMade, ResearchPlan
@@ -73,13 +73,16 @@ def compactor(question: str) -> Callable[[History], History]:
 async def run_single(state: RunState, allowance: Allowance) -> Outcome:
     s = state.settings
     question = state.question
+    calc = asks_calculation(question)
     agent = Agent(
         state.models.model(Role.SINGLE, fake.single),
         output_type=ToolOutput(Findings, name="submit_answer"),
-        instructions=prompts.single_instructions(s.min_subagents, s.max_subagents, MAX_CLAIMS),
+        instructions=prompts.single_instructions(
+            s.min_subagents, s.max_subagents, MAX_CLAIMS, calc
+        ),
         deps_type=AgentDeps,
         name="single",
-        tools=AGENT_TOOLS,
+        tools=AGENT_TOOLS if calc else RESEARCH_TOOLS,
         capabilities=[state.tracing.instrumentation(), ProcessHistory(compactor(question))],
     )
     deps = AgentDeps(run=state, agent="single")

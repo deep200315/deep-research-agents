@@ -34,12 +34,14 @@ an FPI rule is not an overseas-investment rule. Never stand a similar rule in fo
 - If the passages do not contain the answer, say "Not found" in the summary and return no claims \
 for that part. A missing answer is better than a guessed one."""
 
-_TOOLS = """\
+_SEARCH_TOOLS = """\
 Tools:
 - web_search(query): keyword search; returns up to 5 passages with chunk_id, title and text.
 - graph_rag(query): semantic search expanded through linked entities and circulars; best for \
 "which circular", "what replaced", "who must" questions.
-- read_chunk(chunk_id): the full text of one passage.
+- read_chunk(chunk_id): the full text of one passage."""
+
+_CALC_TOOLS = """\
 - calculate(label, expression, sources): exact arithmetic. Use it for every sum, difference, \
 ratio, percentage or currency conversion; never work a number out yourself. Every number must come \
 from the question or a passage you retrieved (list "question" and the chunk_ids in sources) or an \
@@ -51,6 +53,16 @@ that. A label names its unit, such as `foreign commitment in USD million`.
 - When a question is about limits or headroom, search for every limit that applies (overall or \
 industry-wide, per entity or per fund, per transaction) before calculating, and say which one \
 each number uses. A shared industry-wide limit is not one entity's headroom."""
+
+_COVERAGE = """\
+Before you submit, go through the question item by item. Every entity, instrument, period or \
+threshold it names needs its own claim, or "Not found" if you could not find it. If a passage you \
+read covers only some of them, search again for the rest instead of answering the part you have."""
+
+
+def tools_section(calculate: bool) -> str:
+    """The calculator and its unit/limit rules appear only when the task asks for arithmetic."""
+    return f"{_SEARCH_TOOLS}\n{_CALC_TOOLS}" if calculate else _SEARCH_TOOLS
 
 
 def lead_plan_instructions(min_subtasks: int, max_subtasks: int) -> str:
@@ -92,11 +104,11 @@ final round.
 Submit with the submit_review tool."""
 
 
-def subagent_instructions() -> str:
+def subagent_instructions(calculate: bool = False) -> str:
     return f"""\
 You are a researcher working on one subtask of a larger question. {_DOMAIN}
 
-{_TOOLS}
+{tools_section(calculate)}
 
 How to work:
 1. Start with the suggested queries, then refine with the exact terms you find (circular numbers, \
@@ -104,6 +116,8 @@ defined terms, paragraph numbers). Stop as soon as the objective is answered; tw
 calls is usually enough.
 2. Stay within your objective. Do not research or answer anything else.
 3. Submit with the submit_findings tool: a summary of two or three sentences and your claims.
+
+{_COVERAGE}
 
 {_CITING}"""
 
@@ -120,12 +134,14 @@ Return exactly one check per claim_id, with a one-sentence reason that quotes th
 Submit with the submit_checks tool."""
 
 
-def single_instructions(min_parts: int, max_parts: int, max_claims: int) -> str:
+def single_instructions(
+    min_parts: int, max_parts: int, max_claims: int, calculate: bool = False
+) -> str:
     return f"""\
 You are a researcher answering a question from a document corpus, working alone in one \
 conversation. {_DOMAIN}
 
-{_TOOLS}
+{tools_section(calculate)}
 
 How to work:
 1. Plan first: split the question into {min_parts} to {max_parts} self-contained sub-questions \
@@ -136,6 +152,8 @@ the sentences most relevant to the question, keeping their chunk_id and title; c
 if you need a passage in full again.
 3. Finish with the submit_answer tool: a summary of two or three sentences and at most \
 {max_claims} claims that together answer the question.
+
+{_COVERAGE}
 
 {_CITING}"""
 
