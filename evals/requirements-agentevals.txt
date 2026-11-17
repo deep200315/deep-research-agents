@@ -1,0 +1,5 @@
+# Installed beside the project (not in uv.lock: ragas 0.3 pins an older langchain-community than
+# the langfuse extra allows). Run the script with `uv run --no-sync` so uv keeps them.
+ragas==0.3.1
+deepeval==4.3.4
+langchain-community<0.4

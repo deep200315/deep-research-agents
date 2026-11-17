@@ -1,0 +1,197 @@
+<title>Agent Eval Console</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one scrolling console. Summary strip first, then comparison, bottlenecks, per-question grid with trajectory dropdowns, library metrics. */
+:root {
+  --bg: #f4f5f7; --panel: #ffffff; --ink: #14181f; --muted: #5b6573; --line: #d9dde3;
+  --accent: #1f5fd6; --good: #11803f; --warn: #a56600; --bad: #c0302b;
+  --good-bg: #dff3e6; --warn-bg: #fbeed2; --bad-bg: #f9dedc; --none-bg: #e8ebef;
+  --sans: "IBM Plex Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0f1318; --panel: #171c23; --ink: #e6e9ee; --muted: #9aa4b2; --line: #2a313b;
+  --accent: #6aa0ff; --good: #5fd08a; --warn: #e5b04a; --bad: #ff7b72;
+  --good-bg: #17331f; --warn-bg: #36290f; --bad-bg: #3a1b1a; --none-bg: #232a33; color-scheme: dark; } }
+:root[data-theme="dark"] {
+  --bg: #0f1318; --panel: #171c23; --ink: #e6e9ee; --muted: #9aa4b2; --line: #2a313b;
+  --accent: #6aa0ff; --good: #5fd08a; --warn: #e5b04a; --bad: #ff7b72;
+  --good-bg: #17331f; --warn-bg: #36290f; --bad-bg: #3a1b1a; --none-bg: #232a33; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 14px; line-height: 1.5;
+  padding-block: 24px 64px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+main { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+h1 { font-size: 22px; margin: 0; font-weight: 600; text-wrap: balance; }
+h2 { font-size: 15px; margin: 0 0 4px; font-weight: 600; }
+p { margin: 0; }
+.muted { color: var(--muted); } .mono { font-family: var(--mono); } .small { font-size: 12.5px; }
+nav { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; }
+nav a { color: var(--accent); text-decoration: none; } nav a:hover { text-decoration: underline; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.verdict { border-left: 4px solid var(--warn); }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; }
+.tile { border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.tile b { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); vertical-align: top; white-space: nowrap; }
+th { font-size: 12px; color: var(--muted); font-weight: 500; }
+td.num, th.num { text-align: right; }
+td.wrap { white-space: normal; min-width: 260px; }
+.pill { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-family: var(--mono); }
+.correct { background: var(--good-bg); color: var(--good); } .partial { background: var(--warn-bg); color: var(--warn); }
+.incorrect { background: var(--bad-bg); color: var(--bad); } .none { background: var(--none-bg); color: var(--muted); }
+.up { color: var(--good); } .down { color: var(--bad); }
+.charts { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+svg text { fill: var(--ink); font-family: var(--sans); font-size: 11px; } svg .m { fill: var(--muted); }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.filters { display: flex; gap: 6px; flex-wrap: wrap; }
+button.f { font: inherit; font-size: 12.5px; padding: 4px 12px; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 14px; cursor: pointer; }
+button.f[aria-pressed="true"] { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+button.f:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+details.q { border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+details.q > summary { cursor: pointer; padding: 10px 12px; display: grid; grid-template-columns: 54px 92px 1fr auto; gap: 10px; align-items: start; list-style: none; }
+details.q > summary::-webkit-details-marker { display: none; }
+details.q > summary::before { content: "▸"; position: absolute; margin-left: -2px; opacity: 0; }
+.qtext { min-width: 0; overflow-wrap: anywhere; }
+.cells { display: flex; gap: 4px; }
+.body { padding: 4px 14px 14px; display: flex; flex-direction: column; gap: 12px; border-top: 1px solid var(--line); }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+ol.steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+ol.steps li { overflow-wrap: anywhere; font-size: 12.5px; }
+.chunk { font-family: var(--mono); font-size: 11.5px; background: var(--none-bg); padding: 0 5px; border-radius: 3px; margin-right: 4px; display: inline-block; }
+.box { background: var(--none-bg); border-radius: 4px; padding: 8px 10px; font-size: 13px; overflow-wrap: anywhere; white-space: pre-wrap; }
+@media (max-width: 640px) { details.q > summary { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: no-preference) { details.q { transition: border-color .15s; } }
+</style>
+
+<main>
+  <header style="display:flex;flex-direction:column;gap:8px">
+    <h1>Agent Eval Console</h1>
+    <p class="muted">Project A, deep-research agent over RBI and SEBI documents. Single-agent arm, the same 20 study questions, four versions of the agent. Answers judged by deepseek-v4-pro against the gold answer.</p>
+    <nav><a href="#compare">Versions</a><a href="#bottleneck">Bottlenecks</a><a href="#questions">Questions and trajectories</a><a href="#libs">RAGAS and DeepEval</a><a href="#calls">Calls</a></nav>
+  </header>
+
+  <section class="panel verdict" id="verdict"></section>
+  <section class="panel" id="compare"></section>
+  <section class="panel" id="bottleneck"></section>
+  <section class="panel" id="questions"></section>
+  <section class="panel" id="libs"></section>
+  <section class="panel" id="calls"></section>
+</main>
+
+<script>
+const D = __DATA__;
+const $ = (s) => document.querySelector(s);
+const pct = (x, d = 0) => (x === null || x === undefined ? "n/a" : (x * 100).toFixed(d) + "%");
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const V = Object.fromEntries(D.versions.map((v) => [v.key, v]));
+const pill = (v) => `<span class="pill ${v === "correct" ? "correct" : v === "partial" ? "partial" : "incorrect"}">${v}</span>`;
+const col = ["#8a94a3", "#c0302b", "#c98a12", "#1f5fd6"];
+const fmtCI = (c) => `${pct(c[0])}–${pct(c[1])}`;
+
+function verdict() {
+  const best = D.versions[3], base = D.versions[0], cur = D.versions[1];
+  const p = D.paired.find((x) => x.a === best.label && x.b === "Baseline");
+  const pc = D.paired.find((x) => x.a === best.label && x.b === "2026-11-17");
+  $("#verdict").innerHTML = `<h2>Verdict</h2>
+  <p>The 2026-11-17 version fell to ${pct(cur.metrics.correct.mean)} correct from ${pct(base.metrics.correct.mean)}. Offering the calculator only when a question asks for arithmetic, and adding a tool-free pass that checks the draft against the passages read, brings it back to <b>${pct(best.metrics.correct.mean)}</b>, with the best fact recall (${pct(best.metrics.fact_recall.mean)}) and citation scores of the four. Against the baseline it is level on correctness (${p ? (p.diff * 100).toFixed(0) + " pts, interval " + (p.ci[0] * 100).toFixed(0) + " to " + (p.ci[1] * 100).toFixed(0) : ""}); against the 2026-11-17 version it is better (${pc ? "+" + (pc.diff * 100).toFixed(0) + " pts, interval " + (pc.ci[0] * 100).toFixed(0) + " to " + (pc.ci[1] * 100).toFixed(0) : ""}). Twenty questions per version is small, so treat gaps under about 20 points as noise.</p>
+  <div class="tiles">
+    <div class="tile"><span class="muted small">Correct, final version</span><b>${pct(best.metrics.correct.mean)}</b><span class="small muted">95% ${fmtCI(best.metrics.correct.ci)}</span></div>
+    <div class="tile"><span class="muted small">Gold facts in the answer</span><b>${pct(best.metrics.fact_recall.mean)}</b><span class="small muted">baseline ${pct(base.metrics.fact_recall.mean)}</span></div>
+    <div class="tile"><span class="muted small">Gold facts in retrieved text</span><b>${pct(best.context_recall)}</b><span class="small muted">search is not the limit</span></div>
+    <div class="tile"><span class="muted small">Real calls in this study</span><b>${D.ledger}</b><span class="small muted">ledger total, all projects</span></div>
+  </div>`;
+}
+
+function compare() {
+  const rows = D.versions.map((v) => `<tr><th scope="row">${esc(v.label)}<div class="small muted" style="white-space:normal;max-width:240px">${esc(v.desc)}</div></th>
+    <td class="num"><b>${pct(v.metrics.correct.mean)}</b><div class="small muted">${fmtCI(v.metrics.correct.ci)}</div></td>
+    <td class="num">${pct(v.by_dep.independent.mean)}</td><td class="num">${pct(v.by_dep.partial.mean)}</td><td class="num">${pct(v.by_dep.strong.mean)}</td>
+    <td class="num">${v.metrics.fact_recall.mean.toFixed(2)}</td><td class="num">${v.metrics.citation_precision.mean.toFixed(2)}</td><td class="num">${v.metrics.citation_recall.mean.toFixed(2)}</td>
+    <td class="num">${v.calls}</td><td class="num">${v.latency_s}s</td><td class="num">${v.errors}</td></tr>`).join("");
+  const w = 520, h = 190, x0 = 40, gw = (w - x0 - 10) / 3;
+  const deps = ["independent", "partial", "strong"];
+  let bars = "";
+  [0, 0.25, 0.5, 0.75, 1].forEach((t) => { const y = h - 30 - t * (h - 50); bars += `<line x1="${x0}" x2="${w - 10}" y1="${y}" y2="${y}" stroke="var(--line)"/><text class="m" x="${x0 - 6}" y="${y + 4}" text-anchor="end">${t * 100}%</text>`; });
+  deps.forEach((d, i) => {
+    D.versions.forEach((v, j) => {
+      const val = v.by_dep[d].mean, bw = (gw - 16) / 4, x = x0 + i * gw + 8 + j * bw, bh = val * (h - 50);
+      bars += `<rect x="${x}" y="${h - 30 - bh}" width="${bw - 2}" height="${Math.max(bh, 1)}" fill="${col[j]}"><title>${v.label}, ${d}: ${pct(val)}</title></rect>`;
+    });
+    bars += `<text x="${x0 + i * gw + gw / 2}" y="${h - 12}" text-anchor="middle">${d} (${D.versions[0].by_dep[d].n})</text>`;
+  });
+  const pairs = D.paired.map((p) => `<tr><td>${esc(p.a)} − ${esc(p.b)}</td><td class="num ${p.diff > 0 ? "up" : p.diff < 0 ? "down" : ""}">${p.diff >= 0 ? "+" : ""}${(p.diff * 100).toFixed(0)} pts</td><td class="num">${(p.ci[0] * 100).toFixed(0)} to ${(p.ci[1] * 100).toFixed(0)}</td></tr>`).join("");
+  $("#compare").innerHTML = `<h2>Versions side by side</h2><p class="muted small">Same 20 questions in every row. Intervals are 95% bootstrap, 2,000 resamples, seed 0.</p>
+  <div class="scroll"><table><thead><tr><th>Version</th><th class="num">Correct</th><th class="num">Independent</th><th class="num">Partial</th><th class="num">Strong</th><th class="num">Fact recall</th><th class="num">Cit. precision</th><th class="num">Cit. recall</th><th class="num">Calls / q</th><th class="num">Latency</th><th class="num">Errors</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="charts"><div><h2>Correct by question dependency</h2><div class="legend">${D.versions.map((v, j) => `<span><i class="sw" style="background:${col[j]}"></i>${esc(v.label)}</span>`).join("")}</div>
+  <svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="Accuracy by dependency for each version">${bars}</svg></div>
+  <div><h2>Paired difference in correct answers</h2><p class="muted small">Same question, one version minus the other, with a paired bootstrap interval. An interval that excludes zero is a real gap.</p><div class="scroll"><table><thead><tr><th>Comparison</th><th class="num">Difference</th><th class="num">95% interval</th></tr></thead><tbody>${pairs}</tbody></table></div></div></div>`;
+}
+
+function bottleneck() {
+  const names = { correct: ["Correct", "var(--good)"], answered_wrong_or_partial: ["Answered, wrong or partial", "#8a6bd6"], retrieved_not_used: ["Facts retrieved, left out of the answer", "var(--bad)"], partly_retrieved: ["Only partly retrieved", "var(--warn)"], not_retrieved: ["Not retrieved", "#8a94a3"] };
+  const w = 560, rh = 30, h = D.versions.length * rh + 14;
+  let svg = "";
+  D.versions.forEach((v, i) => {
+    let x = 130;
+    svg += `<text x="0" y="${i * rh + 20}">${esc(v.label)}</text>`;
+    Object.keys(names).forEach((k) => { const n = v.buckets[k] || 0, bw = (n / v.n) * (w - 140); if (n) svg += `<rect x="${x}" y="${i * rh + 6}" width="${bw}" height="20" fill="${names[k][1]}"><title>${names[k][0]}: ${n}</title></rect><text x="${x + bw / 2}" y="${i * rh + 20}" text-anchor="middle" style="fill:#fff">${n}</text>`; x += bw; });
+  });
+  const rows = D.versions.map((v) => `<tr><th scope="row">${esc(v.label)}</th><td class="num">${pct(v.context_recall)}</td><td class="num">${pct(v.answer_recall)}</td><td class="num">${v.context_precision.toFixed(2)}</td><td class="num">${v.tool_calls.toFixed(1)}</td><td class="num">${v.repeated_calls.toFixed(1)}</td><td class="num">${v.calculate_calls.toFixed(1)}</td></tr>`).join("");
+  $("#bottleneck").innerHTML = `<h2>Where answers are lost</h2><p class="muted small">Each question falls in one bucket. "Facts retrieved, left out" means the gold facts' wording was in the passages the agent read but not in its answer: a reading and writing failure, not a search failure.</p>
+  <div class="legend">${Object.values(names).map((n) => `<span><i class="sw" style="background:${n[1]}"></i>${n[0]}</span>`).join("")}</div>
+  <svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="Failure buckets per version">${svg}</svg>
+  <div class="scroll"><table><thead><tr><th>Version</th><th class="num">Context recall</th><th class="num">Answer recall</th><th class="num">Context precision</th><th class="num">Tool calls / q</th><th class="num">Repeated calls / q</th><th class="num">Calculator calls / q</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <p class="small muted">Context recall is the share of gold facts found in retrieved text. Answer recall is the share found in the answer. The gap between them is what the agent read and did not use.</p>`;
+}
+
+let filter = "all", show = "revise";
+function questions() {
+  const deps = ["all", "independent", "partial", "strong"];
+  const list = D.questions.filter((q) => filter === "all" || q.dep === filter);
+  const items = list.map((q) => {
+    const cells = D.versions.map((v) => `<span class="pill ${q.runs[v.key].verdict === "correct" ? "correct" : q.runs[v.key].verdict === "partial" ? "partial" : "incorrect"}" title="${esc(v.label)}: ${q.runs[v.key].verdict}">${v.key === "base" ? "B" : v.key === "cur" ? "C" : v.key === "narrow" ? "N" : "R"}</span>`).join("");
+    const tabs = D.versions.map((v) => `<button class="f" data-q="${q.id}" data-v="${v.key}" aria-pressed="${(window.sel && window.sel[q.id] || "revise") === v.key}">${esc(v.label)}</button>`).join("");
+    const r = q.runs[(window.sel && window.sel[q.id]) || "revise"];
+    const steps = r.steps.map((s) => `<li><b class="mono">${esc(s.tool)}</b> <span class="muted small">${s.ms} ms</span><div class="small mono muted">${esc(s.args)}</div>${s.chunks.length ? `<div>${s.chunks.map((c) => `<span class="chunk">${esc(c)}</span>`).join("")}</div>` : ""}</li>`).join("");
+    return `<details class="q" data-id="${q.id}"${window.open_ && window.open_[q.id] ? " open" : ""}><summary><span class="mono">${q.id}</span><span class="small muted">${q.dep}</span><span class="qtext">${esc(q.question)}</span><span class="cells">${cells}</span></summary>
+    <div class="body"><div class="tabs" role="group" aria-label="Version">${tabs}</div>
+    <p><b>Judge:</b> ${pill(r.verdict)} <span class="small muted">bucket: ${r.bucket.replaceAll("_", " ")} · ${r.calls} calls · ${r.latency_s}s</span></p><p class="small">${esc(r.rationale)}</p>
+    <div><b class="small muted">Gold answer</b><div class="box">${esc(q.gold)}</div></div>
+    <div><b class="small muted">Agent answer</b><div class="box">${esc(r.answer)}</div></div>
+    <div><b class="small muted">Trajectory, ${r.steps.length} tool calls</b><ol class="steps">${steps}</ol></div></div></details>`;
+  }).join("");
+  $("#questions").innerHTML = `<h2>Questions and trajectories</h2><p class="muted small">Open a question for its answer, the judge's reason and every tool call the agent made. Letters in each row: B baseline, C 2026-11-17, N narrowed, R narrowed plus revise.</p>
+  <div class="filters">${deps.map((d) => `<button class="f" data-dep="${d}" aria-pressed="${filter === d}">${d}</button>`).join("")}</div><div style="display:flex;flex-direction:column;gap:8px">${items}</div>`;
+}
+
+function libs() {
+  const rd = D.ragas_deepeval;
+  if (!rd.length) { $("#libs").innerHTML = `<h2>RAGAS and DeepEval</h2><p class="muted">No library results yet.</p>`; return; }
+  const keys = ["ragas_faithfulness", "ragas_context_recall", "deepeval_faithfulness", "deepeval_contextual_recall", "deepeval_answer_relevancy"];
+  const label = { ragas_faithfulness: "RAGAS faithfulness", ragas_context_recall: "RAGAS context recall", deepeval_faithfulness: "DeepEval faithfulness", deepeval_contextual_recall: "DeepEval contextual recall", deepeval_answer_relevancy: "DeepEval answer relevancy" };
+  const q = Object.fromEntries(D.questions.map((x) => [x.id, x]));
+  const mean = (k) => { const v = rd.map((r) => r[k]).filter((x) => x !== null && x !== undefined); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  const tiles = keys.map((k) => `<div class="tile"><span class="muted small">${label[k]}</span><b>${mean(k) === null ? "n/a" : mean(k).toFixed(2)}</b><span class="small muted">${rd.filter((r) => r[k] !== null && r[k] !== undefined).length} of ${rd.length} items scored</span></div>`).join("");
+  const rows = rd.map((r) => `<tr><td class="mono">${r.item_id}</td><td>${pill(q[r.item_id].runs.revise.verdict)}</td>${keys.map((k) => `<td class="num" title="${esc(r[k + "_error"] || "")}">${r[k] === null || r[k] === undefined ? "<span class='muted'>failed</span>" : Number(r[k]).toFixed(2)}</td>`).join("")}<td class="num">${r.judge_calls}</td></tr>`).join("");
+  $("#libs").innerHTML = `<h2>RAGAS and DeepEval</h2><p class="muted small">Final version, judged by deepseek-v4-pro through the budgeted client. Contexts are the passages the agent retrieved; the reference is the gold answer. Scores run 0 to 1. The two libraries do not always agree on the same answer (see faithfulness), so read them next to the study's own judge, not instead of it.</p><div class="tiles">${tiles}</div>
+  <div class="scroll"><table><thead><tr><th>Question</th><th>Study judge</th>${keys.map((k) => `<th class="num">${label[k]}</th>`).join("")}<th class="num">Judge calls</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+function calls() {
+  $("#calls").innerHTML = `<h2>Calls and cost</h2><p class="small">Every real call is counted in code against a hard cap and logged in a shared ledger; the ledger total across all projects is now <b>${D.ledger}</b>. Cost per question for the agent is about $0.11 to $0.13 at $2.50 and $10 per million tokens (gpt-4o, no cache discount).</p>
+  <div class="scroll"><table><thead><tr><th>Run</th><th>Version</th><th class="num">Questions</th><th class="num">Mean calls / q</th></tr></thead><tbody>${D.versions.map((v) => `<tr><td class="mono">${v.run.slice(0, 8)}</td><td>${esc(v.label)}</td><td class="num">${v.n}</td><td class="num">${v.calls}</td></tr>`).join("")}</tbody></table></div>`;
+}
+
+window.sel = {}; window.open_ = {};
+function render() { verdict(); compare(); bottleneck(); questions(); libs(); calls(); }
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("button.f"); if (!t) return;
+  if (t.dataset.dep) { filter = t.dataset.dep; } else if (t.dataset.q) { window.sel[t.dataset.q] = t.dataset.v; }
+  document.querySelectorAll("details.q").forEach((d) => (window.open_[d.dataset.id] = d.open));
+  questions(); e.preventDefault();
+});
+render();
+</script>
