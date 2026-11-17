@@ -17,6 +17,7 @@ from app.core.tracing import Tracing
 from app.schemas.corpus import Frozen, SearchHit
 from app.schemas.research import (
     Budget,
+    Calculation,
     Citation,
     Claim,
     ResearchEvent,
@@ -110,6 +111,7 @@ class RunState:
     on_event: EventSink | None = None
     started: float = field(default_factory=perf_counter)
     retrieved: dict[str, SearchHit] = field(default_factory=dict)
+    calculations: list[Calculation] = field(default_factory=list)
     exhausted: bool = False
 
     def t(self) -> float:

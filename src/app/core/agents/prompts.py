@@ -39,7 +39,10 @@ Tools:
 - web_search(query): keyword search; returns up to 5 passages with chunk_id, title and text.
 - graph_rag(query): semantic search expanded through linked entities and circulars; best for \
 "which circular", "what replaced", "who must" questions.
-- read_chunk(chunk_id): the full text of one passage."""
+- read_chunk(chunk_id): the full text of one passage.
+- calculate(label, expression): exact arithmetic. Use it for every sum, difference, ratio, \
+percentage or currency conversion; never work a number out yourself. The answer lists every \
+calculation, so a claim states the rule and its cited figure, not your arithmetic."""
 
 
 def lead_plan_instructions(min_subtasks: int, max_subtasks: int) -> str:
@@ -158,20 +161,20 @@ def citation_prompt(items: Sequence[CheckItem]) -> str:
     return f"Claims to check {JSON_MARKER}{body}"
 
 
-def write_up_instructions(max_claims: int) -> str:
+def write_up_instructions(max_claims: int, output_name: str = "submit_answer") -> str:
     return f"""\
 You are a researcher whose research budget is spent. {_DOMAIN}
 
 You get the question and the passages you read while researching it. Answer from those passages \
-only: submit with the submit_answer tool a summary of two or three sentences and at most \
+only: submit with the {output_name} tool a summary of two or three sentences and at most \
 {max_claims} claims. Answer every part the passages cover, and say which parts are "Not found".
 
 {_CITING}"""
 
 
-def write_up_prompt(question: str, passages: Sequence[Passage]) -> str:
+def write_up_prompt(task: str, passages: Sequence[Passage], heading: str = "Question") -> str:
     body = PASSAGES.dump_json(list(passages), indent=1).decode()
-    return f"Question: {_one_line(question)}\n\nPassages you read {JSON_MARKER}{body}"
+    return f"{heading}: {_one_line(task)}\n\nPassages you read {JSON_MARKER}{body}"
 
 
 def single_research_prompt(plan: ResearchPlan) -> str:

@@ -103,6 +103,14 @@ class ClaimCheck(Frozen):
     reason: str
 
 
+class Calculation(Frozen):
+    """One use of the calculator: what it was for, the expression and the exact result."""
+
+    label: str
+    expression: str
+    result: str
+
+
 class ResearchResult(Frozen):
     run_id: str
     question: str
@@ -122,6 +130,7 @@ class ResearchResult(Frozen):
     started_at: datetime
     finished_at: datetime
     error: str | None = None
+    calculations: list[Calculation] = Field(default_factory=list)
 
     @computed_field  # type: ignore[prop-decorator]
     @property
@@ -135,7 +144,11 @@ class ResearchResult(Frozen):
                 numbers.setdefault(c.chunk_id, len(numbers) + 1)
                 refs.append(f"[{numbers[c.chunk_id]}]")
             parts.append(f"{claim.text} {''.join(dict.fromkeys(refs))}")
-        return " ".join(parts)
+        text = " ".join(parts)
+        if self.calculations:
+            worked = "; ".join(f"{c.label}: {c.expression} = {c.result}" for c in self.calculations)
+            text = f"{text}\n\nWorked out with the calculator: {worked}." if text else worked
+        return text
 
     @computed_field  # type: ignore[prop-decorator]
     @property

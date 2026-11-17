@@ -32,7 +32,8 @@ from app.core.agents.context import (
 )
 from app.core.agents.outputs import Findings, Passage, SubQuestions, SubtaskDraft
 from app.core.agents.text import best_sentences, default_queries
-from app.core.agents.tools import RESEARCH_TOOLS, TOOL_NAMES
+from app.core.agents.tools import AGENT_TOOLS, TOOL_NAMES
+from app.core.agents.writeup import WRITE_UP, write_up
 from app.core.llm.models import Role
 from app.schemas.research import Claim, PlanMade, ResearchPlan
 
@@ -69,45 +70,6 @@ def compactor(question: str) -> Callable[[History], History]:
     return compact
 
 
-# Held back from research, so a run that uses its budget up still writes its answer from what it
-# read (2026-11-17: a 3-part question read 14 passages, hit the tool-call limit and kept nothing).
-WRITE_UP = Allowance(requests=2, tool_calls=0, tokens=16_000)
-WRITE_UP_PASSAGES = 12  # the most recently read or found passages it gets
-WRITE_UP_CHARS = 1500  # of each passage's text
-
-
-async def write_up(
-    state: RunState, deps: AgentDeps, usage: RunUsage, allowance: Allowance
-) -> list[Claim]:
-    """One tool-free turn: the question and the passages already seen -> claims. Its citations
-    are checked against the seen passages like any others; nothing if even this runs out."""
-    if not deps.seen:
-        return []
-    seen = list(deps.seen.values())[-WRITE_UP_PASSAGES:]
-    passages = [
-        Passage(chunk_id=h.chunk_id, title=h.title, text=h.text[:WRITE_UP_CHARS]) for h in seen
-    ]
-    agent = Agent(
-        state.models.model(Role.SINGLE, fake.single),
-        output_type=ToolOutput(Findings, name="submit_answer"),
-        instructions=prompts.write_up_instructions(MAX_CLAIMS),
-        name="single-write-up",
-        capabilities=[state.tracing.instrumentation()],
-    )
-    with state.tracing.tracer.start_as_current_span(
-        "single.write_up", attributes={"passages": len(passages)}
-    ):
-        try:
-            result = await agent.run(
-                prompts.write_up_prompt(state.question, passages),
-                usage_limits=allowance.limits(),
-                usage=usage,
-            )
-        except UsageLimitExceeded:
-            return []
-    return to_claims(result.output.claims, deps.seen)
-
-
 async def run_single(state: RunState, allowance: Allowance) -> Outcome:
     s = state.settings
     question = state.question
@@ -117,7 +79,7 @@ async def run_single(state: RunState, allowance: Allowance) -> Outcome:
         instructions=prompts.single_instructions(s.min_subagents, s.max_subagents, MAX_CLAIMS),
         deps_type=AgentDeps,
         name="single",
-        tools=RESEARCH_TOOLS,
+        tools=AGENT_TOOLS,
         capabilities=[state.tracing.instrumentation(), ProcessHistory(compactor(question))],
     )
     deps = AgentDeps(run=state, agent="single")
@@ -159,7 +121,19 @@ async def run_single(state: RunState, allowance: Allowance) -> Outcome:
         claims = to_claims(answered.output.claims, deps.seen)
     except UsageLimitExceeded:
         state.exhausted = True
-        claims = await write_up(state, deps, usage, allowance)
+        found = await write_up(
+            state,
+            deps,
+            usage,
+            allowance,
+            role=Role.SINGLE,
+            fake_model=fake.single,
+            task=question,
+            heading="Question",
+            output_name="submit_answer",
+            name="single-write-up",
+        )
+        claims = to_claims(found.claims, deps.seen) if found else []
     return Outcome(
         plans=[plan] if plan else [],
         reports=[],

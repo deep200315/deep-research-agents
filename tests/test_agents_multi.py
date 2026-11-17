@@ -200,8 +200,9 @@ def test_subagents_out_of_budget_report_budget_errors(tmp_path: Path) -> None:
     assert result.budget_exhausted
     assert result.budget == budget
     assert len(result.reports) == 3
+    # 2 requests each, all held back for a write-up: nothing is searched, so nothing is written up
     assert all(r.error == "budget" and r.claims == [] for r in result.reports)
-    assert all(r.usage.requests == 2 for r in result.reports)
+    assert all(r.usage.requests <= 2 for r in result.reports)
     assert result.claims == []
     assert result.usage.requests <= budget.max_requests
     assert result.usage.tool_calls <= budget.max_tool_calls
@@ -214,3 +215,19 @@ def test_round_skipped_when_nothing_is_left_for_subagents(tmp_path: Path) -> Non
     assert result.budget_exhausted
     assert result.plans == [] and result.reports == [] and result.claims == []
     assert [c[1] for c in models.calls] == ["lead_plan"]
+
+
+def test_subagents_that_run_out_write_up_what_they_found(tmp_path: Path) -> None:
+    service, _, tracing, _ = make_service(tmp_path)
+    budget = Budget(max_requests=20, max_tool_calls=3, max_tokens=150_000)
+    # citation 2 + lead 4 leave 14 requests and 3 tool calls: 4 and 1 per subagent; each searches
+    # once, runs out on its second tool call, and writes up from the passages that search found
+    result = asyncio.run(service.run(QUESTION, Mode.MULTI, budget=budget))
+
+    assert result.budget_exhausted
+    assert all(r.error == "budget" for r in result.reports)
+    assert any(r.claims for r in result.reports), "a write-up keeps what the search found"
+    assert result.usage.requests <= budget.max_requests
+    assert result.usage.tool_calls <= budget.max_tool_calls
+    names = [s.name for s in tracing.spans_for_trace(result.trace_id or "")]
+    assert "subagent.write_up" in names

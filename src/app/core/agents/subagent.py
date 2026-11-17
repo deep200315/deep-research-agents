@@ -9,7 +9,8 @@ from pydantic_ai.usage import RunUsage
 from app.core.agents import fake, prompts
 from app.core.agents.context import AgentDeps, Allowance, RunState, to_claims
 from app.core.agents.outputs import Findings
-from app.core.agents.tools import RESEARCH_TOOLS
+from app.core.agents.tools import AGENT_TOOLS
+from app.core.agents.writeup import WRITE_UP, write_up
 from app.core.llm.models import Role
 from app.schemas.research import SubagentFinished, SubagentReport, SubTask
 
@@ -17,15 +18,16 @@ from app.schemas.research import SubagentFinished, SubagentReport, SubTask
 async def run_subagent(
     state: RunState, subtask: SubTask, round_: int, allowance: Allowance
 ) -> SubagentReport:
-    """Run one subtask. Out of budget -> empty claims with error "budget"; a model that cannot
-    produce valid output -> empty claims with that error. Real-model budget errors propagate."""
+    """Run one subtask. Out of budget -> error "budget", with the findings a write-up makes from
+    the passages already seen (empty if none); a model that cannot produce valid output -> empty
+    claims with that error."""
     agent = Agent(
         state.models.model(Role.SUBAGENT, fake.subagent),
         output_type=ToolOutput(Findings, name="submit_findings"),
         instructions=prompts.subagent_instructions(),
         deps_type=AgentDeps,
         name=f"subagent-{subtask.id}",
-        tools=RESEARCH_TOOLS,
+        tools=AGENT_TOOLS,
         capabilities=[state.tracing.instrumentation()],
     )
     deps = AgentDeps(run=state, agent=subtask.id)
@@ -43,13 +45,25 @@ async def run_subagent(
             result = await agent.run(
                 prompts.subagent_prompt(subtask),  # no message_history: a fresh context
                 deps=deps,
-                usage_limits=allowance.limits(),
+                usage_limits=allowance.minus(WRITE_UP).limits(),  # leaves the write-up its share
                 usage=usage,
             )
             findings = result.output
         except UsageLimitExceeded:
             state.exhausted = True
             error = "budget"
+            findings = await write_up(
+                state,
+                deps,
+                usage,
+                allowance,
+                role=Role.SUBAGENT,
+                fake_model=fake.subagent,
+                task=subtask.objective,
+                heading="Objective",
+                output_name="submit_findings",
+                name=f"subagent-{subtask.id}-write-up",
+            )
         except UnexpectedModelBehavior as e:
             error = f"model: {e}"
         report = SubagentReport(

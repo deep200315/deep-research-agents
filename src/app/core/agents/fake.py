@@ -135,6 +135,12 @@ def lead_plan(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
 def subagent(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
     """web_search(objective), then graph_rag(objective), then the best 1-2 sentences."""
     objective = _find(messages, _OBJECTIVE).group(1)
+    if any("Passages you read" in p for p in _prompts(messages)):
+        read = PASSAGES.validate_json(_json_block(messages))
+        claims = _answer(objective, read)
+        return _output(
+            info, Findings(summary=f"Found {len(claims)} sentence(s) in time.", claims=claims)
+        )
     done = {c.tool_name for c in _searches(messages)}
     for tool in ("web_search", "graph_rag"):
         if tool not in done:

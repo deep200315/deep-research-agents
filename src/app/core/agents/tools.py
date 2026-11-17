@@ -2,8 +2,10 @@
 
 from pydantic_ai import RunContext
 
+from app.core.agents.calculator import CalcError, evaluate, render
 from app.core.agents.context import AgentDeps
 from app.core.agents.outputs import Passage
+from app.schemas.research import Calculation
 
 SEARCH_K = 5
 
@@ -41,3 +43,24 @@ async def read_chunk(ctx: RunContext[AgentDeps], chunk_id: str) -> Passage | Non
 
 RESEARCH_TOOLS = (web_search, graph_rag, read_chunk)
 TOOL_NAMES = frozenset(f.__name__ for f in RESEARCH_TOOLS)
+
+
+async def calculate(ctx: RunContext[AgentDeps], label: str, expression: str) -> str:
+    """Exact arithmetic. Use it for every sum, difference, ratio, percentage or currency
+    conversion instead of working numbers out yourself.
+
+    Args:
+        label: What the number is, in a few words, such as `remaining headroom in USD million`.
+        expression: Numbers and + - * / % ** ( ) only, such as `1500 - 18 - 10` or `150 / 84`.
+    """
+    try:
+        result = render(evaluate(expression))
+    except CalcError as exc:
+        return f"error: {exc}"
+    ctx.deps.run.calculations.append(Calculation(label=label, expression=expression, result=result))
+    await ctx.deps.record("calculate", f"{label}: {expression}", [])
+    return result
+
+
+# The research tools plus the calculator: what the single agent and the subagents get.
+AGENT_TOOLS = (*RESEARCH_TOOLS, calculate)

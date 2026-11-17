@@ -147,6 +147,7 @@ class ResearchService:
                 budget_exhausted=state.exhausted,
                 started_at=started_at,
                 finished_at=datetime.now(UTC),
+                calculations=list(state.calculations),
             )
             span.set_attribute("langfuse.trace.output", result.answer)
             return result
