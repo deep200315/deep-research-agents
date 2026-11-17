@@ -73,12 +73,27 @@ def test_both_arms_stay_within_the_same_budget(tmp_path: Path) -> None:
         assert result.usage.total_tokens <= budget.max_tokens
 
 
-def test_single_agent_out_of_budget_keeps_nothing_unfinished(tmp_path: Path) -> None:
-    service, _, _, _ = make_service(tmp_path)
-    budget = Budget(max_requests=6, max_tool_calls=3, max_tokens=60_000)
+def test_single_agent_out_of_budget_writes_up_what_it_read(tmp_path: Path) -> None:
+    service, _, tracing, _ = make_service(tmp_path)
+    budget = Budget(max_requests=8, max_tool_calls=3, max_tokens=60_000)
     result = asyncio.run(service.run(QUESTION, Mode.SINGLE, budget=budget))
 
     assert result.budget_exhausted
     assert len(result.plans) == 1  # the plan was made before the budget ran out
-    assert result.claims == [] and result.checks == []
+    assert result.draft_claims, "the write-up answers from the passages already found"
+    seen = {c.chunk_id for claim in result.draft_claims for c in claim.citations}
+    assert seen and all("#" in chunk_id for chunk_id in seen)
+    assert result.usage.requests <= budget.max_requests
     assert result.usage.tool_calls <= budget.max_tool_calls
+    names = [s.name for s in tracing.spans_for_trace(result.trace_id or "")]
+    assert "single.write_up" in names
+
+
+def test_single_agent_out_of_budget_before_reading_keeps_nothing(tmp_path: Path) -> None:
+    service, _, _, _ = make_service(tmp_path)
+    budget = Budget(max_requests=3, max_tool_calls=1, max_tokens=60_000)  # research gets 1 request
+    result = asyncio.run(service.run(QUESTION, Mode.SINGLE, budget=budget))
+
+    assert result.budget_exhausted
+    assert result.claims == [] and result.checks == []
+    assert result.usage.requests <= budget.max_requests

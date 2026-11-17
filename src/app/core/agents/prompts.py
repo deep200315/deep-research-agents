@@ -8,11 +8,12 @@ from collections.abc import Sequence
 
 from pydantic import TypeAdapter
 
-from app.core.agents.outputs import CheckItem, FindingView
+from app.core.agents.outputs import CheckItem, FindingView, Passage
 from app.schemas.research import ResearchPlan, SubTask
 
 FINDINGS = TypeAdapter(list[FindingView])
 CHECK_ITEMS = TypeAdapter(list[CheckItem])
+PASSAGES: TypeAdapter[list[Passage]] = TypeAdapter(list[Passage])
 JSON_MARKER = "(JSON):\n"
 
 _DOMAIN = (
@@ -155,6 +156,22 @@ def review_prompt(
 def citation_prompt(items: Sequence[CheckItem]) -> str:
     body = CHECK_ITEMS.dump_json(list(items), indent=1).decode()
     return f"Claims to check {JSON_MARKER}{body}"
+
+
+def write_up_instructions(max_claims: int) -> str:
+    return f"""\
+You are a researcher whose research budget is spent. {_DOMAIN}
+
+You get the question and the passages you read while researching it. Answer from those passages \
+only: submit with the submit_answer tool a summary of two or three sentences and at most \
+{max_claims} claims. Answer every part the passages cover, and say which parts are "Not found".
+
+{_CITING}"""
+
+
+def write_up_prompt(question: str, passages: Sequence[Passage]) -> str:
+    body = PASSAGES.dump_json(list(passages), indent=1).decode()
+    return f"Question: {_one_line(question)}\n\nPassages you read {JSON_MARKER}{body}"
 
 
 def single_research_prompt(plan: ResearchPlan) -> str:

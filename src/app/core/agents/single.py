@@ -69,6 +69,45 @@ def compactor(question: str) -> Callable[[History], History]:
     return compact
 
 
+# Held back from research, so a run that uses its budget up still writes its answer from what it
+# read (2026-11-17: a 3-part question read 14 passages, hit the tool-call limit and kept nothing).
+WRITE_UP = Allowance(requests=2, tool_calls=0, tokens=16_000)
+WRITE_UP_PASSAGES = 12  # the most recently read or found passages it gets
+WRITE_UP_CHARS = 1500  # of each passage's text
+
+
+async def write_up(
+    state: RunState, deps: AgentDeps, usage: RunUsage, allowance: Allowance
+) -> list[Claim]:
+    """One tool-free turn: the question and the passages already seen -> claims. Its citations
+    are checked against the seen passages like any others; nothing if even this runs out."""
+    if not deps.seen:
+        return []
+    seen = list(deps.seen.values())[-WRITE_UP_PASSAGES:]
+    passages = [
+        Passage(chunk_id=h.chunk_id, title=h.title, text=h.text[:WRITE_UP_CHARS]) for h in seen
+    ]
+    agent = Agent(
+        state.models.model(Role.SINGLE, fake.single),
+        output_type=ToolOutput(Findings, name="submit_answer"),
+        instructions=prompts.write_up_instructions(MAX_CLAIMS),
+        name="single-write-up",
+        capabilities=[state.tracing.instrumentation()],
+    )
+    with state.tracing.tracer.start_as_current_span(
+        "single.write_up", attributes={"passages": len(passages)}
+    ):
+        try:
+            result = await agent.run(
+                prompts.write_up_prompt(state.question, passages),
+                usage_limits=allowance.limits(),
+                usage=usage,
+            )
+        except UsageLimitExceeded:
+            return []
+    return to_claims(result.output.claims, deps.seen)
+
+
 async def run_single(state: RunState, allowance: Allowance) -> Outcome:
     s = state.settings
     question = state.question
@@ -82,8 +121,8 @@ async def run_single(state: RunState, allowance: Allowance) -> Outcome:
         capabilities=[state.tracing.instrumentation(), ProcessHistory(compactor(question))],
     )
     deps = AgentDeps(run=state, agent="single")
-    usage = RunUsage()  # shared by both phases, so the limits cap the whole conversation
-    limits = allowance.limits()
+    usage = RunUsage()  # shared by every phase, so the limits cap the whole conversation
+    limits = allowance.minus(WRITE_UP).limits()  # research leaves the write-up its reserve
     tracer = state.tracing.tracer
     plan: ResearchPlan | None = None
     claims: list[Claim] = []
@@ -120,6 +159,7 @@ async def run_single(state: RunState, allowance: Allowance) -> Outcome:
         claims = to_claims(answered.output.claims, deps.seen)
     except UsageLimitExceeded:
         state.exhausted = True
+        claims = await write_up(state, deps, usage, allowance)
     return Outcome(
         plans=[plan] if plan else [],
         reports=[],

@@ -28,7 +28,7 @@ from app.core.agents.outputs import (
     SubQuestions,
     SubtaskDraft,
 )
-from app.core.agents.prompts import CHECK_ITEMS, FINDINGS, JSON_MARKER
+from app.core.agents.prompts import CHECK_ITEMS, FINDINGS, JSON_MARKER, PASSAGES
 from app.core.agents.text import (
     content_words,
     default_queries,
@@ -204,6 +204,13 @@ def single(messages: list[ModelMessage], info: AgentInfo) -> ModelResponse:
     question = _find(messages, _QUESTION).group(1)
     if info.output_tools[0].name == "submit_plan":
         return _output(info, SubQuestions(sub_questions=split_question(question)))
+    if any(p.startswith("Question: ") and "Passages you read" in p for p in _prompts(messages)):
+        # The write-up after the budget ran out: answer from the passages it was given.
+        read = PASSAGES.validate_json(_json_block(messages))
+        subs = split_question(question)
+        claims = merge_claims(question, [c for sq in subs for c in _answer(sq, read)])
+        summary = f"Answered from {len(claims)} sentence(s) in the passages read in time."
+        return _output(info, Findings(summary=summary, claims=claims))
     plan = next(p for p in reversed(_prompts(messages)) if p.startswith("Sub-questions:"))
     subs = _NUMBERED.findall(plan)
     calls = [c for c in _searches(messages) if c.tool_name in ("web_search", "graph_rag")]
