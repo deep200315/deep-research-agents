@@ -42,7 +42,13 @@ Tools:
 - read_chunk(chunk_id): the full text of one passage.
 - calculate(label, expression): exact arithmetic. Use it for every sum, difference, ratio, \
 percentage or currency conversion; never work a number out yourself. The answer lists every \
-calculation, so a claim states the rule and its cited figure, not your arithmetic."""
+calculation, so a claim states the rule and its cited figure, not your arithmetic.
+- Before calculating, put every amount in one unit and say it in the label: 1 lakh = 100,000 and \
+1 crore = 10,000,000 (so Rs 150 crore = Rs 1,500 million), and convert currencies only after \
+that. A label names its unit, such as `foreign commitment in USD million`.
+- When a question is about limits or headroom, search for every limit that applies (overall or \
+industry-wide, per entity or per fund, per transaction) before calculating, and say which one \
+each number uses. A shared industry-wide limit is not one entity's headroom."""
 
 
 def lead_plan_instructions(min_subtasks: int, max_subtasks: int) -> str:
