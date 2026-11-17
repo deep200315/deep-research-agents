@@ -10,7 +10,7 @@ Design choices, so the two arms differ only in orchestration:
   answer goes through the same citation agent.
 """
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from typing import Any, cast
 
@@ -31,7 +31,12 @@ from app.core.agents.context import (
     to_claims,
 )
 from app.core.agents.outputs import Findings, Passage, SubQuestions, SubtaskDraft
-from app.core.agents.text import asks_calculation, best_sentences, default_queries, uncovered
+from app.core.agents.text import (
+    asks_calculation,
+    best_sentences_for,
+    default_queries,
+    uncovered,
+)
 from app.core.agents.tools import AGENT_TOOLS, RESEARCH_TOOLS, TOOL_NAMES
 from app.core.agents.writeup import WRITE_UP, write_up
 from app.core.llm.models import Role
@@ -40,14 +45,19 @@ from app.schemas.research import Claim, PlanMade, ResearchPlan
 History = list[ModelMessage]
 
 
-def _compact_part(part: ModelRequestPart, question: str) -> ModelRequestPart:
+COMPACT_SENTENCES = 3  # kept per sub-question when an older tool result is shortened
+
+
+def _compact_part(part: ModelRequestPart, queries: Sequence[str]) -> ModelRequestPart:
     if not isinstance(part, ToolReturnPart) or part.tool_name not in TOOL_NAMES:
         return part
     items = part.content if isinstance(part.content, list) else [part.content]
     passages = [Passage.model_validate(i) for i in items if i is not None]
     short = [
         Passage(
-            chunk_id=p.chunk_id, title=p.title, text=" ".join(best_sentences(p.text, question, 2))
+            chunk_id=p.chunk_id,
+            title=p.title,
+            text=" ".join(best_sentences_for(p.text, queries, COMPACT_SENTENCES)),
         )
         for p in passages
     ]
@@ -55,13 +65,15 @@ def _compact_part(part: ModelRequestPart, question: str) -> ModelRequestPart:
     return replace(cast("ToolReturnPart[Any]", part), content=content)
 
 
-def compactor(question: str) -> Callable[[History], History]:
-    """A history processor that compacts every tool result except those in the newest request."""
+def compactor(question: str, parts: Sequence[str] = ()) -> Callable[[History], History]:
+    """A history processor that compacts every tool result except those in the newest request.
+
+    `parts` is read on every request, so the planned sub-questions are used once they exist."""
 
     def compact(messages: History) -> History:
         last = len(messages) - 1
         return [
-            replace(m, parts=[_compact_part(p, question) for p in m.parts])
+            replace(m, parts=[_compact_part(p, [question, *parts]) for p in m.parts])
             if isinstance(m, ModelRequest) and i < last
             else m
             for i, m in enumerate(messages)
@@ -74,6 +86,7 @@ async def run_single(state: RunState, allowance: Allowance) -> Outcome:
     s = state.settings
     question = state.question
     calc = asks_calculation(question)
+    parts: list[str] = []  # the planned sub-questions, filled in below for the compactor
     agent = Agent(
         state.models.model(Role.SINGLE, fake.single),
         output_type=ToolOutput(Findings, name="submit_answer"),
@@ -83,7 +96,7 @@ async def run_single(state: RunState, allowance: Allowance) -> Outcome:
         deps_type=AgentDeps,
         name="single",
         tools=AGENT_TOOLS if calc else RESEARCH_TOOLS,
-        capabilities=[state.tracing.instrumentation(), ProcessHistory(compactor(question))],
+        capabilities=[state.tracing.instrumentation(), ProcessHistory(compactor(question, parts))],
     )
     deps = AgentDeps(run=state, agent="single")
     usage = RunUsage()  # shared by every phase, so the limits cap the whole conversation
@@ -112,6 +125,7 @@ async def run_single(state: RunState, allowance: Allowance) -> Outcome:
             min_subtasks=s.min_subagents,
             max_subtasks=s.max_subagents,
         )
+        parts.extend(t.objective for t in plan.subtasks)
         await state.emit(PlanMade(run_id=state.run_id, t=state.t(), plan=plan))
         with tracer.start_as_current_span("single.research"):
             answered = await agent.run(
@@ -122,9 +136,9 @@ async def run_single(state: RunState, allowance: Allowance) -> Outcome:
                 usage=usage,
             )
         claims = to_claims(answered.output.claims, deps.seen)
-        parts = [t.objective for t in plan.subtasks]
-        missing = uncovered(parts, [d.text for d in answered.output.claims])
-        if missing or len(claims) < len(parts):  # a complete answer needs no second pass
+        part_texts = [t.objective for t in plan.subtasks]
+        missing = uncovered(part_texts, [d.text for d in answered.output.claims])
+        if missing or len(claims) < len(part_texts):  # a complete answer needs no second pass
             revised = await write_up(
                 state,
                 deps,
@@ -135,13 +149,13 @@ async def run_single(state: RunState, allowance: Allowance) -> Outcome:
                 task=prompts.revise_task(
                     question,
                     [(d.text, d.chunk_ids) for d in answered.output.claims],
-                    missing or parts,
+                    missing or part_texts,
                 ),
                 heading="Question",
                 output_name="submit_answer",
                 name="single-revise",
                 instructions=prompts.revise_instructions(MAX_CLAIMS),
-                focus=[question, *parts],
+                focus=[question, *part_texts],
             )
             claims = (to_claims(revised.claims, deps.seen) if revised else []) or claims
     except UsageLimitExceeded:

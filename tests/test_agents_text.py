@@ -129,7 +129,7 @@ def test_budget_shares_add_up() -> None:
     assert citation_share(budget, enabled=False).requests == 0
 
 
-def test_compactor_shortens_seen_tool_results_only() -> None:
+def test_compactor_shortens_seen_tool_results_only(monkeypatch: pytest.MonkeyPatch) -> None:
     old = [Passage(chunk_id="rbi-kyc-md-2016#0012", title="KYC", text=LONG)]
     new = [Passage(chunk_id="rbi-kyc-md-2016#0013", title="KYC", text=LONG)]
     messages: list[ModelMessage] = [
@@ -139,6 +139,7 @@ def test_compactor_shortens_seen_tool_results_only() -> None:
         ModelResponse(parts=[ToolCallPart("graph_rag", {"query": "kyc"}, tool_call_id="b")]),
         ModelRequest(parts=[ToolReturnPart("graph_rag", new, tool_call_id="b")]),
     ]
+    monkeypatch.setattr("app.core.agents.single.COMPACT_SENTENCES", 2)
     out = compactor("How often is KYC updated for high risk customers?")(messages)
     first = out[2].parts[0]
     last = out[4].parts[0]
