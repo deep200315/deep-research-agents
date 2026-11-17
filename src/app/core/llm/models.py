@@ -220,7 +220,9 @@ class ModelFactory:
             inner = FunctionModel(fake, model_name=self.model_name(role))
         else:
             inner = OpenAIChatModel(
-                self.deployment(role), provider=OpenAIProvider(openai_client=self.client(role))
+                self.deployment(role),
+                provider=OpenAIProvider(openai_client=self.client(role)),
+                settings=ModelSettings(temperature=self.settings.llm_temperature),
             )
         deployment = self.deployment(role)
         gate = None

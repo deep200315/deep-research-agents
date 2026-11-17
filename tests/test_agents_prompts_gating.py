@@ -53,3 +53,9 @@ def test_uncovered_parts_are_the_ones_no_claim_mentions() -> None:
         uncovered(parts, [*claims, "The RBI relaxed exporters' IFSC foreign currency accounts."])
         == []
     )
+
+
+def test_real_models_run_at_temperature_zero_by_default() -> None:
+    from app.config import Settings
+
+    assert Settings().llm_temperature == 0.0
