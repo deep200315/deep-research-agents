@@ -40,9 +40,11 @@ Tools:
 - graph_rag(query): semantic search expanded through linked entities and circulars; best for \
 "which circular", "what replaced", "who must" questions.
 - read_chunk(chunk_id): the full text of one passage.
-- calculate(label, expression): exact arithmetic. Use it for every sum, difference, ratio, \
-percentage or currency conversion; never work a number out yourself. The answer lists every \
-calculation, so a claim states the rule and its cited figure, not your arithmetic.
+- calculate(label, expression, sources): exact arithmetic. Use it for every sum, difference, \
+ratio, percentage or currency conversion; never work a number out yourself. Every number must come \
+from the question or a passage you retrieved (list "question" and the chunk_ids in sources) or an \
+earlier result; it refuses numbers no source states, so find the rule before calculating. The \
+answer lists every calculation, so a claim states the rule and its cited figure, not your sums.
 - Before calculating, put every amount in one unit and say it in the label: 1 lakh = 100,000 and \
 1 crore = 10,000,000 (so Rs 150 crore = Rs 1,500 million), and convert currencies only after \
 that. A label names its unit, such as `foreign commitment in USD million`.

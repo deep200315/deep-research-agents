@@ -109,6 +109,8 @@ class Calculation(Frozen):
     label: str
     expression: str
     result: str
+    # Where its numbers come from: "question", chunk ids read in the run, "calculation".
+    sources: list[str] = Field(default_factory=list)
 
 
 class ResearchResult(Frozen):
@@ -146,9 +148,21 @@ class ResearchResult(Frozen):
             parts.append(f"{claim.text} {''.join(dict.fromkeys(refs))}")
         text = " ".join(parts)
         if self.calculations:
-            worked = "; ".join(f"{c.label}: {c.expression} = {c.result}" for c in self.calculations)
+            worked = "; ".join(
+                f"{c.label}: {c.expression} = {c.result}"
+                + (f" (from {', '.join(c.sources)})" if c.sources else "")
+                for c in self.calculations
+            )
             text = f"{text}\n\nWorked out with the calculator: {worked}." if text else worked
         return text
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def unconfirmed_claims(self) -> list[Claim]:
+        """Draft claims the citation check did not keep: shown to readers as "not confirmed by
+        the cited passages", never part of `answer` (which the study's judge grades)."""
+        kept = {c.id for c in self.claims}
+        return [c for c in self.draft_claims if c.id not in kept]
 
     @computed_field  # type: ignore[prop-decorator]
     @property

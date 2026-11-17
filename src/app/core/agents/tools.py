@@ -1,8 +1,10 @@
 """The three research tools every searching agent gets (subagents and the single agent alike)."""
 
+from decimal import Decimal
+
 from pydantic_ai import RunContext
 
-from app.core.agents.calculator import CalcError, evaluate, render
+from app.core.agents.calculator import CalcError, evaluate, numbers_in, render, unsourced
 from app.core.agents.context import AgentDeps
 from app.core.agents.outputs import Passage
 from app.schemas.research import Calculation
@@ -45,19 +47,46 @@ RESEARCH_TOOLS = (web_search, graph_rag, read_chunk)
 TOOL_NAMES = frozenset(f.__name__ for f in RESEARCH_TOOLS)
 
 
-async def calculate(ctx: RunContext[AgentDeps], label: str, expression: str) -> str:
+async def calculate(
+    ctx: RunContext[AgentDeps], label: str, expression: str, sources: list[str]
+) -> str:
     """Exact arithmetic. Use it for every sum, difference, ratio, percentage or currency
-    conversion instead of working numbers out yourself.
+    conversion instead of working numbers out yourself. Every number in the expression must come
+    from a source: the question, a passage you retrieved (name its chunk_id), or an earlier
+    calculation's result; unit constants (100, 1000, 100000, 1000000, 10000000) need none. Write
+    conversions inside the expression, such as `800 * 10000000 / 84`.
 
     Args:
-        label: What the number is, in a few words, such as `remaining headroom in USD million`.
-        expression: Numbers and + - * / % ** ( ) only, such as `1500 - 18 - 10` or `150 / 84`.
+        label: What the number is, with its unit, such as `remaining headroom in USD million`.
+        expression: Numbers and + - * / % ** ( ) only.
+        sources: "question" and/or the chunk_ids whose text states the numbers used.
     """
+    run = ctx.deps.run
+    allowed: set[Decimal] = set()
+    used: list[str] = []
+    for source in sources:
+        if source == "question":
+            allowed |= numbers_in(run.question)
+            used.append("question")
+        elif source in ctx.deps.seen:
+            allowed |= numbers_in(ctx.deps.seen[source].text)
+            used.append(source)
+    if run.calculations:
+        allowed |= {evaluate(c.result) for c in run.calculations}
+        used.append("calculation")
+    missing = unsourced(expression, allowed)
+    if missing:
+        return (
+            f"error: no source states {', '.join(missing)}. Retrieve the passage that gives "
+            "each number and name its chunk_id in sources, or take it from the question."
+        )
     try:
         result = render(evaluate(expression))
     except CalcError as exc:
         return f"error: {exc}"
-    ctx.deps.run.calculations.append(Calculation(label=label, expression=expression, result=result))
+    run.calculations.append(
+        Calculation(label=label, expression=expression, result=result, sources=used)
+    )
     await ctx.deps.record("calculate", f"{label}: {expression}", [])
     return result
 

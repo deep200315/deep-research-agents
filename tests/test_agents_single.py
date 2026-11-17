@@ -97,3 +97,12 @@ def test_single_agent_out_of_budget_before_reading_keeps_nothing(tmp_path: Path)
     assert result.budget_exhausted
     assert result.claims == [] and result.checks == []
     assert result.usage.requests <= budget.max_requests
+
+
+def test_claims_the_check_drops_are_listed_as_unconfirmed(tmp_path: Path) -> None:
+    service, _, _, _ = make_service(tmp_path)
+    result = asyncio.run(service.run(QUESTION, Mode.SINGLE))
+    kept = {c.id for c in result.claims}
+    assert all(c.id not in kept for c in result.unconfirmed_claims)
+    assert len(result.claims) + len(result.unconfirmed_claims) == len(result.draft_claims)
+    assert all(c.text not in result.answer for c in result.unconfirmed_claims)
