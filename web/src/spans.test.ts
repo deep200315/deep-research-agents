@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildSpanTree, spanKind, waterfall } from "./spans.ts";
+import { buildSpanTree, spanKind, trajectory, waterfall } from "./spans.ts";
 import { spans } from "./testing/fixtures.ts";
 
 describe("span tree", () => {
@@ -37,7 +37,11 @@ describe("waterfall", () => {
   it("reads token counts on chat spans and the tool name on tool spans", () => {
     const { rows } = waterfall(spans);
     const chat = rows.find((r) => r.span.span_id === "c1");
-    expect([chat?.inputTokens, chat?.outputTokens, chat?.tool]).toEqual([1200, 300, null]);
+    expect([chat?.inputTokens, chat?.outputTokens, chat?.tool]).toEqual([
+      1200,
+      300,
+      null,
+    ]);
     const tool = rows.find((r) => r.span.span_id === "c2");
     expect([tool?.tool, tool?.inputTokens]).toEqual(["search", null]);
     // No gen_ai.tool.name attribute: fall back to the span name.
@@ -46,5 +50,38 @@ describe("waterfall", () => {
 
   it("is empty for no spans", () => {
     expect(waterfall([])).toEqual({ rows: [], totalMs: 0 });
+  });
+});
+
+describe("trajectory", () => {
+  it("lists tool calls in order with the chunk ids they returned", () => {
+    const tool = (id: string, start: string, result: string) => ({
+      trace_id: "t",
+      span_id: id,
+      parent_id: null,
+      name: "execute_tool web_search",
+      start,
+      end: start,
+      duration_ms: 5,
+      status: "unset" as const,
+      attributes: {
+        "gen_ai.tool.name": "web_search",
+        "gen_ai.tool.call.arguments": '{"query":"q"}',
+        "gen_ai.tool.call.result": result,
+      },
+    });
+    const steps = trajectory([
+      tool("b", "2026-01-01T00:00:02Z", '[{"chunk_id":"doc#0002"}]'),
+      tool(
+        "a",
+        "2026-01-01T00:00:01Z",
+        '[{"chunk_id":"doc#0001"},{"chunk_id":"doc#0003"}]',
+      ),
+    ]);
+    expect(steps.map((s) => s.chunks)).toEqual([
+      ["doc#0001", "doc#0003"],
+      ["doc#0002"],
+    ]);
+    expect(steps.map((s) => s.n)).toEqual([1, 2]);
   });
 });

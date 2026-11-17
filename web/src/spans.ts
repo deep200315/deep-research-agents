@@ -28,14 +28,19 @@ const startMs = (span: SpanRecord) => Date.parse(span.start);
 
 /** Nest spans by parent_id. A span whose parent is not in the list becomes a root. Siblings are in start order. */
 export function buildSpanTree(spans: readonly SpanRecord[]): SpanNode[] {
-  const nodes = new Map<string, SpanNode>(spans.map((span) => [span.span_id, { span, children: [] }]));
+  const nodes = new Map<string, SpanNode>(
+    spans.map((span) => [span.span_id, { span, children: [] }]),
+  );
   const roots: SpanNode[] = [];
   for (const node of nodes.values()) {
-    const parent = node.span.parent_id ? nodes.get(node.span.parent_id) : undefined;
+    const parent = node.span.parent_id
+      ? nodes.get(node.span.parent_id)
+      : undefined;
     if (parent) parent.children.push(node);
     else roots.push(node);
   }
-  const byStart = (a: SpanNode, b: SpanNode) => startMs(a.span) - startMs(b.span);
+  const byStart = (a: SpanNode, b: SpanNode) =>
+    startMs(a.span) - startMs(b.span);
   const sortDeep = (list: SpanNode[]) => {
     list.sort(byStart);
     for (const node of list) sortDeep(node.children);
@@ -51,7 +56,8 @@ export function spanKind(name: string): SpanKind {
   return "other";
 }
 
-const asNumber = (value: AttrValue | undefined) => (typeof value === "number" ? value : null);
+const asNumber = (value: AttrValue | undefined) =>
+  typeof value === "number" ? value : null;
 
 /** The tool name from `gen_ai.tool.name`, else from the span name "execute_tool <name>". */
 function toolName(span: SpanRecord): string | null {
@@ -73,8 +79,14 @@ export function waterfall(spans: readonly SpanRecord[]): Waterfall {
       depth,
       kind,
       offsetMs: startMs(span) - t0,
-      inputTokens: kind === "chat" ? asNumber(span.attributes["gen_ai.usage.input_tokens"]) : null,
-      outputTokens: kind === "chat" ? asNumber(span.attributes["gen_ai.usage.output_tokens"]) : null,
+      inputTokens:
+        kind === "chat"
+          ? asNumber(span.attributes["gen_ai.usage.input_tokens"])
+          : null,
+      outputTokens:
+        kind === "chat"
+          ? asNumber(span.attributes["gen_ai.usage.output_tokens"])
+          : null,
       tool: kind === "tool" ? toolName(span) : null,
     });
     for (const child of node.children) visit(child, depth + 1);
@@ -82,4 +94,40 @@ export function waterfall(spans: readonly SpanRecord[]): Waterfall {
   for (const root of buildSpanTree(spans)) visit(root, 0);
   const totalMs = Math.max(...rows.map((r) => r.offsetMs + r.span.duration_ms));
   return { rows, totalMs };
+}
+
+export interface TrajectoryStep {
+  /** 1-based, in start order */
+  n: number;
+  tool: string;
+  args: string;
+  /** chunk ids a search or read returned; empty for other tools */
+  chunks: string[];
+  /** the first lines of the tool's result, as text */
+  preview: string;
+  durationMs: number;
+}
+
+const attrText = (value: AttrValue | undefined) =>
+  typeof value === "string" ? value : "";
+
+/** The tool calls of a run in the order they happened, from its execute_tool spans. */
+export function trajectory(spans: readonly SpanRecord[]): TrajectoryStep[] {
+  return spans
+    .filter((s) => spanKind(s.name) === "tool")
+    .sort((a, b) => startMs(a) - startMs(b))
+    .map((span, i) => {
+      const result = attrText(span.attributes["gen_ai.tool.call.result"]);
+      const chunks = [...result.matchAll(/"chunk_id":\s*"([^"]+)"/g)].map(
+        (m) => m[1] ?? "",
+      );
+      return {
+        n: i + 1,
+        tool: toolName(span) ?? "tool",
+        args: attrText(span.attributes["gen_ai.tool.call.arguments"]),
+        chunks,
+        preview: result.slice(0, 600),
+        durationMs: span.duration_ms,
+      };
+    });
 }

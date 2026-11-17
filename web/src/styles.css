@@ -1554,3 +1554,39 @@ pre {
   user-select: all;
   overflow-wrap: anywhere;
 }
+
+/* Study trajectories: a dropdown of the agent's tool calls under each question. */
+.traj {
+  margin: 4px 0;
+}
+
+.traj > summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.traj-steps {
+  margin: 6px 0 6px 18px;
+  padding: 0;
+}
+
+.traj-step {
+  margin-bottom: 8px;
+}
+
+.traj-head {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  margin: 0;
+}
+
+.traj-args,
+.traj-preview {
+  margin: 2px 0;
+  overflow-wrap: anywhere;
+}
+
+.traj-chunk {
+  margin-right: 6px;
+}
